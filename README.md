@@ -36,6 +36,7 @@ Friends scan the QR code with their phone camera. **Phones must be on the same W
 | Letter Hive | Make words from 7 letters, center letter required | 2:30 |
 | Letter Grid | Drag through touching letters to spell words | 2:00 |
 | Globe Hunt | Find the secret country using distance hints | 2:30 |
+| Rare Find | Name things in a category; rarer answers score more, one secret answer is a jackpot | 1:30 |
 
 A round ends early once everyone is done.
 
@@ -65,7 +66,7 @@ Hover the bottom right corner for Skip, End game and Fullscreen buttons. Hover a
 
 ## Adding puzzles
 
-- Word Hunt answers, Scramble words and Link Four puzzles are in [data.js](data.js).
+- Word Hunt answers, Scramble words, Link Four puzzles and Rare Find categories are in [data.js](data.js). Rare Find answers are grouped by tier (common, uncommon, rare, deep cut); `a|b` makes `b` an accepted alias.
 - Each game is one object in [games.js](games.js) with `setup`, `init`, `view`, `act` and `progress`. Its phone screen is in [public/play.js](public/play.js).
 
 ## Credits

@@ -158,6 +158,19 @@ input:focus { border-color: var(--accent); }
 .gl.hit { box-shadow: inset 0 0 0 2px var(--green); }
 .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; }
 
+/* Rare Find */
+.rf { display: flex; flex-direction: column; gap: 12px; }
+.rfprompt { font-size: 30px; font-weight: 900; text-align: center; line-height: 1.15; padding: 8px 0; }
+.rfform { display: flex; gap: 8px; }
+.rfform input { flex: 1; min-width: 0; text-align: left; }
+.rflegend { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+.rflegend .chip { font-size: 11px; padding: 3px 8px; }
+.chip.t-c { background: #3a4170; }
+.chip.t-u { background: #3ddc97; color: #03281a; }
+.chip.t-r { background: #4cc9f0; color: #062033; }
+.chip.t-d { background: #b388ff; color: #1d0b3d; }
+.chip.t-jp { background: var(--accent); color: #2b1d00; }
+
 /* ================= TV ================= */
 .tv #app { height: 100vh; padding: 4vh 4vw; display: flex; flex-direction: column; overflow: hidden; }
 .lobby { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; align-items: center; }

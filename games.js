@@ -419,5 +419,93 @@ const globe = {
   },
 };
 
-const GAMES = { wordhunt, linkfour, sudoku, quickmath, scramble, memory, hive, lettergrid, globe };
-module.exports = { GAMES, ORDER: Object.keys(GAMES), shuffle, _test: { markGuess, sudokuOk, makeSudoku, makeHive, makeGrid, solveGrid, adjacent } };
+// ---------- Rare Find: name things in a category; rarer answers score more, one hidden jackpot
+const TIERS = { c: { name: 'Common', pts: 10 }, u: { name: 'Uncommon', pts: 25 }, r: { name: 'Rare', pts: 50 }, d: { name: 'Deep cut', pts: 100 } };
+const JACKPOT_PTS = 300;
+const norm = s => {
+  let k = String(s).toLowerCase().replace(/&/g, 'and').normalize('NFD').replace(/[^a-z]/g, '');
+  if (k.length > 3 && k.endsWith('s')) k = k.slice(0, -1); // plurals match singulars
+  return k;
+};
+function editDistance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      rowMin = Math.min(rowMin, cur[j]);
+    }
+    if (rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const CATEGORIES = D.CATEGORIES.map(cat => {
+  const answers = [], lookup = new Map();
+  for (const tier of Object.keys(TIERS)) {
+    for (const entry of cat[tier].split(',')) {
+      const names = entry.split('|').map(s => s.trim()).filter(Boolean);
+      const a = { name: names[0], tier, jackpot: names[0] === cat.jackpot };
+      answers.push(a);
+      for (const n of names) if (!lookup.has(norm(n))) lookup.set(norm(n), a);
+    }
+  }
+  return { prompt: cat.prompt, answers, lookup };
+});
+function matchAnswer(cat, guess) {
+  const k = norm(guess);
+  if (k.length < 2) return null;
+  if (cat.lookup.has(k)) return cat.lookup.get(k);
+  // Forgive small typos on longer answers
+  const max = k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0;
+  if (!max) return null;
+  let best = null, bestD = max + 1, tie = false;
+  for (const [key, a] of cat.lookup) {
+    const d = editDistance(k, key, max);
+    if (d < bestD) { best = a; bestD = d; tie = false; } else if (d === bestD && a !== best) tie = true;
+  }
+  return best && !tie ? best : null;
+}
+const nextCategory = picker(CATEGORIES);
+const rarefind = {
+  key: 'rarefind', title: 'Rare Find', seconds: 90,
+  howto: 'Name as many as you can. Common answers score a little, rare ones a lot. One secret answer is the jackpot.',
+  setup: () => ({ cat: nextCategory() }),
+  init: () => ({ found: [] }),
+  view(sh, st, reveal) {
+    const got = new Set(st.found);
+    const out = {
+      prompt: sh.cat.prompt,
+      found: st.found.map(n => { const a = sh.cat.answers.find(x => x.name === n); return { name: a.name, tier: a.tier, jackpot: a.jackpot }; }),
+    };
+    if (reveal) {
+      const jp = sh.cat.answers.find(a => a.jackpot);
+      out.jackpot = jp ? jp.name : null;
+      out.missed = sh.cat.answers.filter(a => a.tier === 'd' && !got.has(a.name) && !a.jackpot).sort(() => Math.random() - 0.5).slice(0, 6).map(a => a.name);
+    }
+    return out;
+  },
+  act(sh, st, m) {
+    if (m.a !== 'answer') return;
+    const guess = String(m.text || '').slice(0, 40);
+    const a = matchAnswer(sh.cat, guess);
+    if (!a) return { flash: `Not on the list` };
+    if (st.found.includes(a.name)) return { flash: `Already have ${a.name}` };
+    st.found.push(a.name);
+    const t = TIERS[a.tier];
+    if (a.jackpot) return { points: t.pts + JACKPOT_PTS, flash: `💎 JACKPOT! ${a.name} +${t.pts + JACKPOT_PTS}` };
+    return { points: t.pts, flash: `${t.name}: ${a.name} +${t.pts}` };
+  },
+  timeUp: () => 0,
+  progress(sh, st) {
+    const tiers = st.found.map(n => sh.cat.answers.find(a => a.name === n));
+    const deep = tiers.filter(a => a.tier === 'd').length;
+    const jp = tiers.some(a => a.jackpot);
+    return { text: `${st.found.length} answer${st.found.length === 1 ? '' : 's'}${deep ? ` · ${deep} deep cut${deep === 1 ? '' : 's'}` : ''}${jp ? ' · 💎' : ''}`, pct: Math.min(1, st.found.length / 20) };
+  },
+};
+
+const GAMES = { wordhunt, linkfour, sudoku, quickmath, scramble, memory, hive, lettergrid, globe, rarefind };
+module.exports = { GAMES, ORDER: Object.keys(GAMES), shuffle, _test: { markGuess, sudokuOk, makeSudoku, makeHive, makeGrid, solveGrid, adjacent, CATEGORIES, matchAnswer, norm } };

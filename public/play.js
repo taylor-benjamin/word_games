@@ -436,6 +436,34 @@
   R.globe.recap = v => `<div class="reveal">It was <b>${esc(v.target ? v.target.name : '?')}</b></div>
     <div class="reveal muted">${v.found ? `You found it in ${v.guesses.length}` : `${v.guesses.length} guesses`}</div>`;
 
+  // ---------- Rare Find
+  const TIER_NAME = { c: 'Common', u: 'Uncommon', r: 'Rare', d: 'Deep cut' };
+  const tierChip = a => `<span class="chip t-${a.jackpot ? 'jp' : a.tier}">${a.jackpot ? '💎 ' : ''}${esc(a.name)}</span>`;
+  R.rarefind = (el, v, m) => {
+    if (!el.querySelector('.rf')) {
+      el.innerHTML = `<div class="rf">
+        <div class="rfprompt">${esc(v.prompt)}</div>
+        <form class="rfform" id="rff"><input id="rfq" placeholder="Type an answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="btn">Go</button></form>
+        <div class="rflegend">${Object.entries(TIER_NAME).map(([t, n]) => `<span class="chip t-${t}">${n}</span>`).join('')}<span class="chip t-jp">💎 Jackpot</span></div>
+        <div class="kicker" id="rfn" style="text-align:center"></div>
+        <div class="chips" id="rflist"></div></div>`;
+      const input = el.querySelector('#rfq');
+      el.querySelector('#rff').onsubmit = e => {
+        e.preventDefault();
+        const t = input.value.trim();
+        if (t) act({ a: 'answer', text: t });
+        input.value = '';
+        input.focus();
+      };
+    }
+    el.querySelector('.rfform').style.display = m.me.done ? 'none' : '';
+    el.querySelector('#rfn').textContent = `${v.found.length} found`;
+    el.querySelector('#rflist').innerHTML = [...v.found].reverse().map(tierChip).join('');
+  };
+  R.rarefind.recap = v => `<div class="reveal">You found ${v.found.length}</div>
+    ${v.jackpot ? `<div class="reveal">The jackpot was <b>💎 ${esc(v.jackpot)}</b></div>` : ''}
+    ${v.missed && v.missed.length ? `<div class="kicker">Deep cuts nobody said</div><div class="chips">${v.missed.map(n => `<span class="chip t-d">${esc(n)}</span>`).join('')}</div>` : ''}`;
+
   // Laptop keyboard support (handy for testing)
   document.addEventListener('keydown', e => {
     if (!S || S.phase !== 'play' || S.me.done || e.target.tagName === 'INPUT') return;
