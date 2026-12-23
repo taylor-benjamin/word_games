@@ -9,6 +9,7 @@
     { key: 'arctic', label: 'Arctic', icon: '🐧' },
     { key: 'jungle', label: 'Jungle', icon: '🌴' },
     { key: 'city', label: 'City', icon: '🌆' },
+    { key: 'space', label: 'Outer Space', icon: '🚀' },
   ];
   const isPhone = document.body.classList.contains('phone');
   const r = (a, b) => a + Math.random() * (b - a);
@@ -55,6 +56,11 @@
       many(12, () => part('glow', '', { size: r(3, 6), dur: r(3, 6), y: r(40, 95) })) +
       '<div class="canopy"></div>',
     city: () => many(30, () => part('twinkle', '', { size: r(1.5, 3), dur: r(2, 6), y: r(0, 45) })) + skyline(),
+    space: () =>
+      many(90, () => part('twinkle', '', { size: r(1, 3.5), dur: r(1.5, 5) })) +
+      many(3, () => part('shoot', '', { size: r(80, 140), x: r(20, 100), y: r(0, 40), dur: r(6, 11), delay: -r(0, 11) })) +
+      many(3, () => part('swim', pick(['🚀', '🛸', '🧑‍🚀', '🛰️', '☄️']), { size: r(24, 40), y: r(10, 85), dur: r(30, 55), delay: -r(0, 55) })) +
+      '<div class="nebula"></div><div class="planet"><i></i></div>',
   };
 
   let current = null;

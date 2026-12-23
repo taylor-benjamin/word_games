@@ -52,7 +52,7 @@ Hover the bottom right corner for Skip, End game and Fullscreen buttons. Hover a
 
 ## Themes
 
-Pick a theme on the TV lobby: Night, Under the Sea, Desert, Tundra, Arctic, Jungle or City. It changes the colors and moving background on the TV and every phone. Phones with reduced motion turned on get a still background.
+Pick a theme on the TV lobby: Night, Under the Sea, Desert, Tundra, Arctic, Jungle, City or Outer Space. It changes the colors and moving background on the TV and every phone. Phones with reduced motion turned on get a still background.
 
 ## Settings
 
