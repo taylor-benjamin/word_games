@@ -374,31 +374,37 @@ const hive = {
 // ---------- Letter Grid: trace words through touching letters on a 4x4 grid
 const GRID_BAG = 'eeeeeeeeeeeeaaaaaaaaaiiiiiiiioooooooonnnnnnrrrrrrttttttllllssssssuuuudddddggghhhhccccmmmppbbffyywwkvjxqz';
 const VOWEL = /[aeiou]/;
-function adjacent(a, b) {
-  const dr = Math.abs(Math.floor(a / 4) - Math.floor(b / 4)), dc = Math.abs((a % 4) - (b % 4));
+// n is the board width: 4 (normal) or 5 (big board, words need 4+ letters)
+function adjacent(a, b, n = 4) {
+  const dr = Math.abs(Math.floor(a / n) - Math.floor(b / n)), dc = Math.abs((a % n) - (b % n));
   return a !== b && dr <= 1 && dc <= 1;
 }
-function solveGrid(cells) {
-  const found = new Set();
+function solveGrid(cells, n = 4, min = 3) {
+  const found = new Set(), N = n * n;
   const dfs = (i, used, s) => {
     s += cells[i];
     if (!W.PREFIX.has(s)) return;
-    if (s.length >= 3 && W.VALID.has(s)) found.add(s);
-    for (let j = 0; j < 16; j++) if (!(used & (1 << j)) && adjacent(i, j)) dfs(j, used | (1 << j), s);
+    if (s.length >= min && W.VALID.has(s)) found.add(s);
+    for (let j = 0; j < N; j++) if (!(used & (1 << j)) && adjacent(i, j, n)) dfs(j, used | (1 << j), s);
   };
-  for (let i = 0; i < 16; i++) dfs(i, 1 << i, '');
+  for (let i = 0; i < N; i++) dfs(i, 1 << i, '');
   return found;
 }
-function makeGrid() {
+const BOARDS = {
+  4: { min: 3, vowels: [5, 7], target: 40 },
+  5: { min: 4, vowels: [8, 11], target: 60 },
+};
+function makeGrid(n = rint(5) < 2 ? 5 : 4) { // about 2 rounds in 5 get a big board
+  const B = BOARDS[n];
   let best = null;
   for (let t = 0; t < 40; t++) {
-    const cells = Array.from({ length: 16 }, () => { const ch = GRID_BAG[rint(GRID_BAG.length)]; return ch === 'q' ? 'qu' : ch; });
+    const cells = Array.from({ length: n * n }, () => { const ch = GRID_BAG[rint(GRID_BAG.length)]; return ch === 'q' ? 'qu' : ch; });
     const vowels = cells.filter(c => VOWEL.test(c)).length;
-    if (vowels < 5 || vowels > 7) continue;
-    const words = solveGrid(cells);
+    if (vowels < B.vowels[0] || vowels > B.vowels[1]) continue;
+    const words = solveGrid(cells, n, B.min);
     const common = [...words].filter(w => W.COMMON.has(w));
-    const g = { cells, words, common };
-    if (common.length >= 40) return g;
+    const g = { n, min: B.min, cells, words, common };
+    if (common.length >= B.target) return g;
     if (!best || common.length > best.common.length) best = g;
   }
   return best;
@@ -407,20 +413,20 @@ const GRID_PTS = [0, 0, 0, 10, 20, 40, 70, 110, 160];
 const gridScore = w => GRID_PTS[Math.min(w.length, 8)] + (w.length > 8 ? (w.length - 8) * 40 : 0);
 const lettergrid = {
   key: 'lettergrid', title: 'Letter Grid', tag: 'trace words in a grid', seconds: 120,
-  howto: 'Drag through touching letters to spell words of 3+ letters. Diagonals count. Longer words score way more.',
-  setup: makeGrid,
+  howto: 'Drag through touching letters to spell words of 3+ letters (4+ on a big board). Diagonals count. Longer words score way more.',
+  setup: () => makeGrid(),
   init: () => ({ found: [] }),
   view: (sh, st, reveal) => ({
-    cells: sh.cells, found: st.found, total: sh.common.length,
+    n: sh.n, min: sh.min, cells: sh.cells, found: st.found, total: sh.common.length,
     best: reveal ? sh.common.filter(w => !st.found.includes(w)).sort((a, b) => b.length - a.length).slice(0, 8) : null,
   }),
   act(sh, st, m) {
     if (m.a !== 'word' || !Array.isArray(m.path)) return;
     const path = m.path.map(n => n | 0);
-    if (path.some(i => i < 0 || i > 15) || new Set(path).size !== path.length) return;
-    for (let k = 1; k < path.length; k++) if (!adjacent(path[k - 1], path[k])) return;
+    if (path.some(i => i < 0 || i >= sh.cells.length) || new Set(path).size !== path.length) return;
+    for (let k = 1; k < path.length; k++) if (!adjacent(path[k - 1], path[k], sh.n)) return;
     const w = path.map(i => sh.cells[i]).join('');
-    if (w.length < 3) return { flash: 'Too short' };
+    if (w.length < sh.min) return { flash: `${sh.min}+ letters` };
     if (st.found.includes(w)) return { flash: 'Already found' };
     if (!sh.words.has(w)) return { flash: `${w.toUpperCase()}? Not a word` };
     st.found.push(w);

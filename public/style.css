@@ -148,6 +148,8 @@ input:focus { border-color: var(--accent); }
 .lgword { text-align: center; font-size: 30px; font-weight: 900; letter-spacing: .08em; min-height: 40px; }
 .lgboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 340px); margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .lgc { aspect-ratio: 1; border-radius: 14px; background: #e9ecff; color: #141b3d; display: grid; place-items: center; font-size: 34px; font-weight: 900; transition: background .1s, transform .1s; }
+.lgboard.big { gap: 6px; width: min(100%, 360px); }
+.lgboard.big .lgc { font-size: 28px; border-radius: 12px; }
 .lgc.on { background: var(--accent); transform: scale(.94); }
 .lgc span { pointer-events: none; }
 

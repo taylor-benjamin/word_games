@@ -355,12 +355,12 @@
     ${v.best && v.best.length ? `<div class="kicker">Some you could have had</div><div class="chips">${v.best.map(w => `<span class="chip no">${esc(w.toUpperCase())}</span>`).join('')}</div>` : ''}`;
 
   // ---------- Letter Grid (drag to trace)
-  const adjCell = (a, b) => a !== b && Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1 && Math.abs((a % 4) - (b % 4)) <= 1;
+  const adjCell = (a, b, n) => a !== b && Math.abs(Math.floor(a / n) - Math.floor(b / n)) <= 1 && Math.abs((a % n) - (b % n)) <= 1;
   R.lettergrid = (el, v, m) => {
     L.path = L.path || [];
     el.innerHTML = `<div class="lgword" id="lgw">&nbsp;</div>
-      <div class="lgboard" id="lgb">${v.cells.map((c, i) => `<div class="lgc" data-i="${i}"><span>${c === 'qu' ? 'Qu' : c.toUpperCase()}</span></div>`).join('')}</div>
-      <div class="kicker" style="text-align:center">${v.found.length} found${m.me.done ? '' : ' · drag across letters'}</div>
+      <div class="lgboard ${v.n === 5 ? 'big' : ''}" id="lgb" style="grid-template-columns:repeat(${v.n},1fr)">${v.cells.map((c, i) => `<div class="lgc" data-i="${i}"><span>${c === 'qu' ? 'Qu' : c.toUpperCase()}</span></div>`).join('')}</div>
+      <div class="kicker" style="text-align:center">${v.n === 5 ? 'Big board · 4+ letters · ' : ''}${v.found.length} found${m.me.done ? '' : ' · drag across letters'}</div>
       <div class="chips">${[...v.found].reverse().map(w => `<span class="chip ok">${esc(w.toUpperCase())}</span>`).join('')}</div>`;
     const board = el.querySelector('#lgb'), wordEl = el.querySelector('#lgw');
     const paint = () => {
@@ -376,7 +376,7 @@
       if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) > r.width * 0.42) return; // easier diagonals
       const i = +c.dataset.i, p = L.path;
       if (p.includes(i)) { if (p.length >= 2 && p[p.length - 2] === i) p.pop(); }
-      else if (!p.length || adjCell(p[p.length - 1], i)) p.push(i);
+      else if (!p.length || adjCell(p[p.length - 1], i, v.n)) p.push(i);
       paint();
     };
     board.onpointerdown = e => { e.preventDefault(); try { board.setPointerCapture(e.pointerId); } catch { /* ok */ } L.drag = true; L.path = []; hit(e); };
@@ -386,8 +386,8 @@
       L.drag = false;
       const p = L.path;
       L.path = [];
-      if (p.length >= 3) act({ a: 'word', path: p });
-      else if (p.length > 1) toast('3+ letters');
+      if (p.map(k => v.cells[k]).join('').length >= v.min) act({ a: 'word', path: p });
+      else if (p.length > 1) toast(`${v.min}+ letters`);
       paint();
     };
   };

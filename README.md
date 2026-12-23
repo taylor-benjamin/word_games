@@ -34,7 +34,7 @@ Friends scan the QR code with their phone camera. **Phones must be on the same W
 | Scramble | Unscramble 5 words (about 1,500 possible words; any real word using all the letters counts) | 2:00 |
 | Flash Grid | Remember which squares lit up; grids grow to 7×7, every 4th level must be tapped in order | 2:00 |
 | Letter Hive | Make words from 7 letters, center letter required (about 12,000 generated puzzles, no repeats per session) | 2:30 |
-| Letter Grid | Drag through touching letters to spell words | 2:00 |
+| Letter Grid | Drag through touching letters to spell words; about 2 rounds in 5 use a 5×5 big board (4+ letter words) | 2:00 |
 | Globe Hunt | Find the secret country using distance hints (194 possible answers, every UN member included) | 2:30 |
 | Rare Find | Name things in a category; rarer answers score more, one secret answer is a jackpot | 1:30 |
 
