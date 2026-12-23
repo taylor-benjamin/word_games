@@ -14,6 +14,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const INTRO_MS = 7000;
 const RESULTS_MS = 9000;
 const MAX_PLAYERS = 12;
+const THEMES = ['night', 'sea', 'desert', 'tundra', 'arctic', 'jungle', 'city'];
 const COLORS = ['#ff5d8f', '#ffcc33', '#3ddc97', '#4cc9f0', '#b388ff', '#ff9f1c',
   '#f9f871', '#00f5d4', '#ff8fab', '#9bf6ff', '#a3e635', '#ffc6ff'];
 
@@ -75,6 +76,8 @@ const room = {
   history: [], // [{ title, pts: { playerId: points } }] per finished round
   enabled: new Set(ORDER), // games the host left switched on
   rounds: 99, // capped at the number of games switched on, so every game plays by default
+  theme: 'night',
+
 };
 
 const safeSend = (ws, s) => { if (ws && ws.readyState === 1) ws.send(s); };
@@ -84,7 +87,7 @@ const inRound = () => room.game && (room.phase === 'intro' || room.phase === 'pl
 
 function common() {
   return {
-    now: Date.now(), phase: room.phase, endsAt: room.endsAt,
+    now: Date.now(), phase: room.phase, endsAt: room.endsAt, theme: room.theme,
     round: room.roundIdx + 1, rounds: room.order.length || roundCount(),
     game: room.game && { key: room.game.key, title: room.game.title, howto: room.game.howto, seconds: room.game.seconds },
   };
@@ -250,6 +253,9 @@ function onMessage(ws, m) {
         if (room.enabled.has(m.key)) { if (room.enabled.size > 1) room.enabled.delete(m.key); } else room.enabled.add(m.key);
         broadcast();
       }
+      break;
+    case 'theme':
+      if (isHost && THEMES.includes(m.theme)) { room.theme = m.theme; broadcast(); }
       break;
     case 'rounds':
       if (isHost && room.phase === 'lobby') { room.rounds = Math.max(1, Math.min(room.enabled.size, roundCount() + (m.d | 0))); broadcast(); }

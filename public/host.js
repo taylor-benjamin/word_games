@@ -17,6 +17,7 @@
       if (m.t !== 'state') return;
       offset = m.now - Date.now();
       S = m;
+      window.BBTheme.applyTheme(m.theme);
       render();
     };
     ws.onclose = () => setTimeout(connect, 1500);
@@ -36,6 +37,7 @@
           <div id="chips" class="chips-tv"></div>
           <div class="lineup" id="lineup"></div>
           <div class="roundsel">Rounds <button data-rounds="-1">−</button><b id="rc"></b><button data-rounds="1">+</button></div>
+          <div class="themesel" id="themes"></div>
           <button class="btn" id="startBtn" data-act="start">Start game</button>
           <p class="hint">Space starts. 👑 can also start from their phone.</p>
         </div>
@@ -78,6 +80,8 @@
       document.getElementById('lineup').innerHTML = S.lineup.map(g =>
         `<button class="${g.on ? 'on' : ''}" data-toggle="${g.key}" title="Tap to switch on or off">${esc(g.title)}<small>${esc(g.tag || '')}</small></button>`).join('');
       document.getElementById('rc').textContent = S.rounds;
+      document.getElementById('themes').innerHTML = window.BBTheme.THEMES.map(t =>
+        `<button class="${t.key === S.theme ? 'on' : ''}" data-theme-pick="${t.key}" title="${esc(t.label)}"><span>${t.icon}</span>${esc(t.label)}</button>`).join('');
       document.getElementById('startBtn').disabled = !S.players.length;
     },
     play: updateBoard,
@@ -194,6 +198,8 @@
     if (k) return send({ t: 'kick', id: k.dataset.kick });
     const tg = e.target.closest('[data-toggle]');
     if (tg) return send({ t: 'toggle', key: tg.dataset.toggle });
+    const th = e.target.closest('[data-theme-pick]');
+    if (th) return send({ t: 'theme', theme: th.dataset.themePick });
     const rd = e.target.closest('[data-rounds]');
     if (rd) return send({ t: 'rounds', d: Number(rd.dataset.rounds) });
     const b = e.target.closest('[data-act]');

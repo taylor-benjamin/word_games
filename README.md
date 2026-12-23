@@ -50,6 +50,10 @@ A round ends early once everyone is done.
 
 Hover the bottom right corner for Skip, End game and Fullscreen buttons. Hover a player in the lobby and click ✕ to remove them.
 
+## Themes
+
+Pick a theme on the TV lobby: Night, Under the Sea, Desert, Tundra, Arctic, Jungle or City. It changes the colors and moving background on the TV and every phone. Phones with reduced motion turned on get a still background.
+
 ## Settings
 
 | Variable | Default | What it does |

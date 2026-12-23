@@ -63,6 +63,7 @@
     const key = m.game && ['intro', 'play', 'results'].includes(m.phase) ? `${m.round}:${m.game.key}` : m.phase;
     if (key !== roundKey) { roundKey = key; if (L.t) clearTimeout(L.t); (L.timers || []).forEach(clearTimeout); L = {}; }
     S = m;
+    window.BBTheme.applyTheme(m.theme);
     if (m.flash) toast(m.flash);
     render();
   }
