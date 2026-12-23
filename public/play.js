@@ -140,7 +140,6 @@
       case 'wordhunt': return `<div class="reveal">The word was <b>${esc((v.answer || '').toUpperCase())}</b></div>`;
       case 'linkfour': return v.groups.map(g => `<div class="lgroup lv${g.level}"><b>${esc(g.name)}</b><span>${g.words.map(esc).join(', ')}</span></div>`).join('');
       case 'sudoku': return `<div class="reveal">${v.solved ? 'You solved it' : 'Not solved this time'}</div>`;
-      case 'quickmath': return `<div class="reveal">${v.right} right, ${v.wrong} wrong</div>`;
       case 'scramble': return `<div class="chips">${v.results.map(r => chip(r.word, r.ok)).join('')}${(v.remaining || []).map(w => chip(w, false)).join('')}</div>`;
       case 'memory': return `<div class="reveal">You reached level ${v.level}</div>`;
       default: return R[key] && R[key].recap ? R[key].recap(v) : '';
@@ -248,27 +247,6 @@
       renderGame();
     };
   };
-
-  R.quickmath = (el, v, m) => {
-    if (L.n !== v.n) { L.n = v.n; L.in = ''; L.wait = false; }
-    L.in = L.in || '';
-    el.innerHTML = `<div class="qm">
-      <div class="qstats"><span>✓ ${v.right}</span><span>${v.streak > 1 ? `🔥 ${v.streak}` : ''}</span><span>✗ ${v.wrong}</span></div>
-      <div class="q ${v.q.length > 16 ? 'xlong' : v.q.length > 10 ? 'long' : ''}">${esc(v.q)}</div><div class="ans">${L.in || '&nbsp;'}</div>
-      ${m.me.done ? '' : `<div class="numpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}
-      <button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" class="ok">Go</button></div>`}</div>`;
-    el.onclick = e => {
-      const n = e.target.closest('[data-n]')?.dataset.n;
-      if (n) qmKey(n);
-    };
-  };
-  function qmKey(n) {
-    if (L.wait) return;
-    if (n === 'del') L.in = L.in.slice(0, -1);
-    else if (n === 'ok') { if (L.in) { L.wait = true; act({ a: 'answer', v: L.in }); } return; }
-    else if (L.in.length < 5) L.in += n;
-    renderGame();
-  }
 
   R.scramble = (el, v, m) => {
     if (L.i !== v.i) { L.i = v.i; L.pick = []; L.sent = false; }
@@ -502,10 +480,6 @@
       if (/^[a-z]$/i.test(e.key)) whKey(e.key.toLowerCase());
       else if (e.key === 'Backspace') whKey('⌫');
       else if (e.key === 'Enter') whKey('⏎');
-    } else if (k === 'quickmath') {
-      if (/^\d$/.test(e.key)) qmKey(e.key);
-      else if (e.key === 'Backspace') qmKey('del');
-      else if (e.key === 'Enter') qmKey('ok');
     } else if (R[k] && R[k].key) R[k].key(e);
   });
 
