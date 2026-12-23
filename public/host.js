@@ -11,9 +11,11 @@
 
   function connect() {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-    ws.onopen = () => send({ t: 'host' });
+    // sessionStorage keeps this TV's room through a refresh, but a new tab gets a new room
+    ws.onopen = () => send({ t: 'host', room: sessionStorage.getItem('bf_room'), key: sessionStorage.getItem('bf_key') });
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
+      if (m.t === 'hosted') { sessionStorage.setItem('bf_room', m.room); sessionStorage.setItem('bf_key', m.key); return; }
       if (m.t !== 'state') return;
       offset = m.now - Date.now();
       S = m;
@@ -22,15 +24,18 @@
     };
     ws.onclose = () => setTimeout(connect, 1500);
   }
+  // Free hosting sleeps after 15 quiet minutes; a visit every 5 keeps it awake while the TV is open
+  setInterval(() => fetch('/healthz', { cache: 'no-store' }).catch(() => {}), 5 * 60 * 1000);
 
   const BUILD = {
     lobby: () => `
       <div class="lobby">
         <div class="lobby-left">
           <h1 class="logo">Brain Fart</h1>
-          <p class="tag">Scan to join. Same Wi-Fi as this computer.</p>
-          <div class="qr"><img src="/qr.svg?${Date.now()}" alt="Join QR code"></div>
-          <div class="url">${esc(S.joinUrl)}</div>
+          <p class="tag">${S.online ? 'Scan to join, or go to the link and type the code.' : 'Scan to join. Same Wi-Fi as this computer.'}</p>
+          <div class="qr"><img id="qr" alt="Join QR code"></div>
+          <div class="url">${esc(S.playUrl)}</div>
+          <div class="rcode">Code <b>${esc(S.room)}</b></div>
         </div>
         <div class="lobby-right">
           <h2>Players <span id="pc" class="muted"></span></h2>
@@ -56,7 +61,7 @@
           <div class="bigtimer" data-timer="m"></div>
         </header>
         <div class="board" id="board"></div>
-        <p class="hint">Points land live. Finish faster for a bigger bonus.</p>
+        <p class="hint">Points land live. Finish faster for a bigger bonus. Join code <b>${esc(S.room)}</b></p>
       </div>`,
     results: () => `
       <div class="results">
@@ -83,6 +88,8 @@
       document.getElementById('themes').innerHTML = window.BBTheme.THEMES.map(t =>
         `<button class="${t.key === S.theme ? 'on' : ''}" data-theme-pick="${t.key}" title="${esc(t.label)}"><span>${t.icon}</span>${esc(t.label)}</button>`).join('');
       document.getElementById('startBtn').disabled = !S.players.length;
+      const qr = document.getElementById('qr');
+      if (S.qrReady && qr.dataset.room !== S.room) { qr.dataset.room = S.room; qr.src = `/qr.svg?room=${encodeURIComponent(S.room)}`; }
     },
     play: updateBoard,
     results: updateBoard,
@@ -107,7 +114,7 @@
   };
 
   function render() {
-    const key = `${S.phase}:${S.round}`;
+    const key = `${S.room}:${S.phase}:${S.round}`;
     if (key !== built) {
       built = key;
       rows.clear();

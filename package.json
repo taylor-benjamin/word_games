@@ -14,5 +14,8 @@
     "wordlist-english": "^1.2.1",
     "world-atlas": "^2.0.2",
     "ws": "^8.23.4"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

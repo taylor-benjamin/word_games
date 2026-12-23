@@ -133,6 +133,8 @@ body[data-theme="city"] {
 .join form { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; }
 input { font: inherit; font-size: 22px; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--line); background: var(--bg2); color: var(--ink); text-align: center; outline: none; }
 input:focus { border-color: var(--accent); }
+.codein { font-family: Consolas, monospace; font-weight: 800; font-size: 30px; letter-spacing: 10px; text-transform: uppercase; }
+.codein::placeholder { letter-spacing: normal; font-family: "Segoe UI", system-ui, sans-serif; font-weight: 400; font-size: 22px; }
 .err { color: var(--pink); min-height: 1.2em; }
 .big-dot { width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 0 0 6px rgba(255,255,255,.08); }
 .link { color: var(--muted); text-decoration: underline; font-size: 14px; }
@@ -280,6 +282,8 @@ input:focus { border-color: var(--accent); }
 .qr { background: #fff; padding: 1.2vw; border-radius: 2vw; width: min(40vh, 28vw); }
 .qr img { display: block; width: 100%; }
 .url { font-size: 1.5vw; color: var(--muted); font-family: Consolas, monospace; }
+.rcode { font-size: 2vw; color: var(--muted); font-weight: 700; margin-top: .4vh; }
+.rcode b { color: var(--ink); font-size: 3.4vw; letter-spacing: .5vw; margin-left: .6vw; font-family: Consolas, monospace; }
 .lobby-right { display: flex; flex-direction: column; gap: 2.5vh; }
 .lobby-right h2 { font-size: 2.6vw; }
 .chips-tv { display: flex; flex-wrap: wrap; gap: .8vw; min-height: 10vh; align-content: flex-start; }

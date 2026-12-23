@@ -61,6 +61,19 @@ Pick a theme on the TV lobby: Night, Under the Sea, Desert, Tundra, Arctic, Jung
 | `PORT` | 3000 | Port to run on |
 | `HOST_IP` | auto | Address put in the QR code, if the wrong network adapter is picked |
 | `NO_OPEN` | unset | Set to stop the browser opening on start |
+| `PUBLIC_URL` | unset | Public address of the site when hosted somewhere other than Render (Render sets `RENDER_EXTERNAL_URL` itself) |
+
+## Rooms
+
+Every TV screen gets its own room with a 4-letter code (consonants only, so it never spells a word). The QR code includes the code, or players can open `/play` and type it. Refreshing the TV keeps its room; opening the TV page in a new tab starts a new one. Rooms nobody is connected to are deleted after 20 minutes.
+
+## Put it online (Render)
+
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. Choose **New > Blueprint** and pick this repo. Render reads `render.yaml` and sets everything up on the free plan.
+3. When it finishes, open the `onrender.com` link it gives you on the TV. That page is the TV screen; share the same link with friends, or just let them scan the QR code.
+
+Every push to `main` redeploys it. On the free plan the site sleeps after 15 minutes with no visits (an open TV screen keeps it awake) and takes about a minute to wake on the next one. A redeploy or a sleep ends any game in progress, and the TV gets a new code.
 
 ## Troubleshooting
 

@@ -1,0 +1,13 @@
+# Render blueprint: New > Blueprint in the Render dashboard, then pick this repo.
+services:
+  - type: web
+    name: brain-fart
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

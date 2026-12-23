@@ -10,23 +10,31 @@
   const store = {
     get id() { return localStorage.getItem('bb_id'); }, set id(v) { localStorage.setItem('bb_id', v); },
     get name() { return localStorage.getItem('bb_name') || ''; }, set name(v) { localStorage.setItem('bb_name', v); },
+    get room() { return localStorage.getItem('bb_room') || ''; }, set room(v) { localStorage.setItem('bb_room', v); },
     clear() { localStorage.removeItem('bb_id'); localStorage.removeItem('bb_name'); },
   };
-  const urlName = new URLSearchParams(location.search).get('name');
+  const params = new URLSearchParams(location.search);
+  const urlName = params.get('name');
   if (urlName && !store.name) store.name = urlName.slice(0, 12);
+  // The QR code carries the room code; a different room means a fresh player
+  const urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (urlRoom && urlRoom !== store.room) { store.room = urlRoom; localStorage.removeItem('bb_id'); }
   window.BB = { esc, act, get L() { return L; }, get S() { return S; }, rerender: () => renderGame(), toast };
 
   function connect() {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
     ws.onopen = () => {
       $banner.classList.remove('show');
-      if (store.name) send({ t: 'join', id: store.id, name: store.name });
+      if (store.name && store.room) send({ t: 'join', room: store.room, id: store.id, name: store.name });
       else renderJoin();
     };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
-      if (m.t === 'joined') store.id = m.id;
-      else if (m.t === 'err') renderJoin(m.msg);
+      if (m.t === 'joined') { store.id = m.id; store.room = m.room; }
+      else if (m.t === 'err') {
+        if (m.code === 'noroom') { localStorage.removeItem('bb_room'); localStorage.removeItem('bb_id'); }
+        renderJoin(m.msg);
+      }
       else if (m.t === 'kicked') { store.clear(); S = null; renderJoin(m.msg); }
       else if (m.t === 'you') { offset = m.now - Date.now(); onState(m); }
     };
@@ -47,15 +55,22 @@
     S = null;
     $app.innerHTML = `<div class="screen center join">
       <h1 class="logo">Brain<br>Fart</h1>
-      <form id="jf"><input id="nm" maxlength="12" placeholder="Your name" autocomplete="off" value="${esc(store.name)}"><button class="btn big">Join</button></form>
+      <form id="jf">
+        <input id="rc" class="codein" maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(store.room)}">
+        <input id="nm" maxlength="12" placeholder="Your name" autocomplete="off" value="${esc(store.name)}">
+        <button class="btn big">Join</button></form>
       <p class="err">${esc(msg || '')}</p></div>`;
-    const nm = document.getElementById('nm');
+    const nm = document.getElementById('nm'), rc = document.getElementById('rc');
+    rc.oninput = () => { rc.value = rc.value.toUpperCase().replace(/[^A-Z]/g, ''); };
     document.getElementById('jf').onsubmit = e => {
       e.preventDefault();
-      const n = nm.value.trim();
-      if (!n) return;
+      const code = rc.value.trim(), n = nm.value.trim();
+      if (code.length !== 4) { rc.focus(); return toast('Enter the 4-letter code on the TV'); }
+      if (!n) { nm.focus(); return; }
+      if (code !== store.room) localStorage.removeItem('bb_id');
+      store.room = code;
       store.name = n;
-      send({ t: 'join', id: store.id, name: n });
+      send({ t: 'join', room: code, id: store.id, name: n });
     };
   }
 
