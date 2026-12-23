@@ -31,7 +31,7 @@ Friends scan the QR code with their phone camera. **Phones must be on the same W
 | Link Four | Sort 16 words into 4 hidden groups (40 puzzles) | 3:00 |
 | Mini Sudoku | Fill a 6×6 grid | 4:00 |
 | Quick Maths | Solve as many sums as you can | 1:00 |
-| Scramble | Unscramble 5 words | 2:00 |
+| Scramble | Unscramble 5 words (about 1,500 possible words; any real word using all the letters counts) | 2:00 |
 | Flash Grid | Remember which squares lit up | 1:30 |
 | Letter Hive | Make words from 7 letters, center letter required | 2:30 |
 | Letter Grid | Drag through touching letters to spell words | 2:00 |

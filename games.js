@@ -200,10 +200,13 @@ const quickmath = {
 };
 
 // ---------- Scramble: unscramble 5 words
-const nextScramble = picker(D.SCRAMBLE);
+// Hand-picked words plus ~1,400 common 6-7 letter words from the dictionary
+const nextScramble = picker([...new Set([...D.SCRAMBLE, ...W.SCRAMBLE_COMMON])]);
+const sortLetters = w => [...w].sort().join('');
 function mix(w) {
-  let s;
-  do { s = shuffle(w.split('')).join(''); } while (s === w);
+  let s, tries = 0;
+  // Don't show a jumble that already spells a real word
+  do { s = shuffle(w.split('')).join(''); } while ((s === w || W.VALID.has(s)) && ++tries < 50);
   return s.toUpperCase();
 }
 const scramble = {
@@ -218,28 +221,32 @@ const scramble = {
   view: (sh, st, reveal) => ({
     i: st.i, total: sh.words.length,
     letters: st.i < sh.words.length ? sh.mixed[st.i] : null,
-    results: st.results.map((ok, k) => ({ word: sh.words[k], ok })),
+    results: st.results.map(r => ({ word: r.word, ok: r.ok })),
     remaining: reveal ? sh.words.slice(st.i) : null,
   }),
   act(sh, st, m, ctx) {
     if (st.i >= sh.words.length) return;
-    let ok;
+    const target = sh.words[st.i];
+    let ok, word = target;
     if (m.a === 'skip') ok = false;
     else if (m.a === 'guess') {
-      if (String(m.word || '').toLowerCase() !== sh.words[st.i]) return { flash: 'Not quite' };
+      const g = String(m.word || '').toLowerCase();
+      // Any real word using exactly these letters counts (LISTEN or SILENT)
+      if (g !== target && !(sortLetters(g) === sortLetters(target) && W.VALID.has(g))) return { flash: 'Not quite' };
       ok = true;
+      word = g;
     } else return;
-    st.results.push(ok);
+    st.results.push({ ok, word });
     st.i++;
     const pts = ok ? 150 : 0;
     if (st.i >= sh.words.length) {
-      const got = st.results.filter(Boolean).length;
+      const got = st.results.filter(r => r.ok).length;
       return { done: true, points: pts + Math.round((ctx.bonus(400) * got) / sh.words.length), flash: `${got}/5 solved` };
     }
     return { points: pts, flash: ok ? 'Nice!' : 'Skipped' };
   },
   timeUp: () => 0,
-  progress: (sh, st) => ({ text: `${st.results.filter(Boolean).length}/5 words`, pct: st.i / sh.words.length }),
+  progress: (sh, st) => ({ text: `${st.results.filter(r => r.ok).length}/5 words`, pct: st.i / sh.words.length }),
 };
 
 // ---------- Flash Grid: memorize lit squares, levels get harder
