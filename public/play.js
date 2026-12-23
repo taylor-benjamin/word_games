@@ -238,7 +238,7 @@
     L.in = L.in || '';
     el.innerHTML = `<div class="qm">
       <div class="qstats"><span>✓ ${v.right}</span><span>${v.streak > 1 ? `🔥 ${v.streak}` : ''}</span><span>✗ ${v.wrong}</span></div>
-      <div class="q">${esc(v.q)}</div><div class="ans">${L.in || '&nbsp;'}</div>
+      <div class="q ${v.q.length > 16 ? 'xlong' : v.q.length > 10 ? 'long' : ''}">${esc(v.q)}</div><div class="ans">${L.in || '&nbsp;'}</div>
       ${m.me.done ? '' : `<div class="numpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}
       <button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" class="ok">Go</button></div>`}</div>`;
     el.onclick = e => {

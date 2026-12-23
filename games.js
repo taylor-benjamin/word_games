@@ -166,15 +166,40 @@ const sudoku = {
 };
 
 // ---------- Quick Maths: score attack for 60 seconds
+// Problem kinds unlock as the round goes on (lvl 0-3). Answers are always whole numbers >= 0.
+const pick = arr => arr[rint(arr.length)];
+const MATH_KINDS = [
+  // [first level it appears, generator(lvl)]
+  [0, lvl => { const a = rint(9 + lvl * 25) + 2, b = rint(9 + lvl * 25) + 2; return { q: `${a} + ${b}`, a: a + b }; }],
+  [0, lvl => { const a = rint(9 + lvl * 25) + 2, b = rint(9 + lvl * 25) + 2; const [x, y] = a >= b ? [a, b] : [b, a]; return { q: `${x} − ${y}`, a: x - y }; }],
+  [0, lvl => { const a = rint(4 + lvl * 3) + 2, b = rint(8) + 2; return { q: `${a} × ${b}`, a: a * b }; }],
+  [0, lvl => { const b = rint(8) + 2, ans = rint(4 + lvl * 2) + 2; return { q: `${b * ans} ÷ ${b}`, a: ans }; }],
+  // Doubles and halves
+  [0, lvl => { const n = rint(20 + lvl * 30) + 5; return { q: `Double ${n}`, a: n * 2 }; }],
+  [1, lvl => { const n = (rint(20 + lvl * 30) + 3) * 2; return { q: `Half of ${n}`, a: n / 2 }; }],
+  // Missing number
+  [1, lvl => { const a = rint(10 + lvl * 15) + 2, ans = rint(10 + lvl * 15) + 2; return { q: `${a} + ? = ${a + ans}`, a: ans }; }],
+  [1, lvl => { const a = rint(5 + lvl * 2) + 2, ans = rint(8) + 2; return { q: `${a} × ? = ${a * ans}`, a: ans }; }],
+  [2, lvl => { const ans = rint(30) + 5, b = rint(20) + 2; return { q: `? − ${b} = ${ans}`, a: ans + b }; }],
+  // Squares
+  [1, lvl => { const n = rint(lvl >= 2 ? 15 : 10) + 2; return { q: `${n}²`, a: n * n }; }],
+  [3, () => { const n = rint(12) + 2; return { q: `√${n * n}`, a: n }; }],
+  // Percent of
+  [2, () => { const p = pick([10, 20, 25, 50, 75]), base = (rint(16) + 1) * (p === 25 || p === 75 ? 4 : p === 50 ? 2 : 10); return { q: `${p}% of ${base}`, a: (p * base) / 100 }; }],
+  // Two steps
+  [2, () => { const a = rint(8) + 2, b = rint(8) + 2, c = rint(20) + 1; return { q: `${a} × ${b} + ${c}`, a: a * b + c }; }],
+  [3, () => { const b = rint(9) + 1, c = rint(6) + 2, a = b * c + rint(30) + 1; return { q: `${a} − ${b} × ${c}`, a: a - b * c }; }],
+  [3, () => { const a = rint(9) + 2, b = rint(9) + 2, c = rint(4) + 2; return { q: `(${a} + ${b}) × ${c}`, a: (a + b) * c }; }],
+  // Money and time
+  [2, () => { const q = rint(7) + 2; return { q: `${q} quarters = ? cents`, a: q * 25 }; }],
+  [2, () => { const h = rint(4) + 1, m = pick([0, 15, 30, 45]); return { q: `${h}h ${m}m = ? minutes`, a: h * 60 + m }; }],
+];
 function mathProblem(i) {
   const lvl = Math.min(3, Math.floor(i / 5));
-  const t = rint(4);
-  const big = () => rint(9 + lvl * 25) + 2;
-  if (t === 0) { const a = big(), b = big(); return { q: `${a} + ${b}`, a: a + b }; }
-  if (t === 1) { const a = big(), b = big(); const [x, y] = a >= b ? [a, b] : [b, a]; return { q: `${x} − ${y}`, a: x - y }; }
-  if (t === 2) { const a = rint(4 + lvl * 3) + 2, b = rint(8) + 2; return { q: `${a} × ${b}`, a: a * b }; }
-  const b = rint(8) + 2, ans = rint(4 + lvl * 2) + 2;
-  return { q: `${b * ans} ÷ ${b}`, a: ans };
+  const open = MATH_KINDS.filter(([from]) => from <= lvl);
+  // Lean on the basics, but mix in the newer kinds often
+  const kind = rint(3) === 0 ? open[rint(4)] : open[rint(open.length)];
+  return kind[1](lvl);
 }
 const quickmath = {
   key: 'quickmath', title: 'Quick Maths', tag: 'mental math race', seconds: 60,

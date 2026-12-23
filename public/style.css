@@ -109,6 +109,8 @@ input:focus { border-color: var(--accent); }
 /* Quick Maths */
 .qm, .mem, .sc { flex: 1; display: flex; flex-direction: column; gap: 14px; }
 .qstats { display: flex; justify-content: space-between; font-weight: 800; color: var(--muted); font-size: 17px; }
+.q.long { font-size: 40px; }
+.q.xlong { font-size: 30px; }
 .q { font-size: 54px; font-weight: 900; text-align: center; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .ans { font-size: 46px; font-weight: 900; text-align: center; color: var(--accent); min-height: 62px; border-bottom: 3px solid var(--line); margin: 0 18%; font-variant-numeric: tabular-nums; }
 .ans.shake { animation: shake .25s; }
