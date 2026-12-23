@@ -27,7 +27,7 @@ Friends scan the QR code with their phone camera. **Phones must be on the same W
 
 | Game | What you do | Time |
 |---|---|---|
-| Word Hunt | Guess a hidden 5-letter word in 6 tries (about 900 possible answers) | 2:30 |
+| Word Hunt | Guess a hidden 5-letter word in 6 tries (about 2,000 possible answers) | 2:30 |
 | Link Four | Sort 16 words into 4 hidden groups (40 puzzles) | 3:00 |
 | Mini Sudoku | Fill a 6×6 grid | 4:00 |
 | Quick Maths | Solve as many sums as you can | 1:00 |

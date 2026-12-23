@@ -16,8 +16,8 @@ const VALID = load([10, 20, 35, 40, 50, 55, 60]);  // ~77k words: accepted as an
 const FIVES = new Set([...load([70]), ...VALID].filter(w => w.length === 5)); // Word Hunt guesses
 
 // Word Hunt secret words: common 5-letter words, no plurals or past tenses, nothing crude
-const NOT_ANSWERS = new Set(['bitch', 'whore', 'penis', 'dildo', 'pussy', 'boobs', 'horny', 'semen', 'sperm', 'nigga', 'negro', 'slave', 'rapes', 'raped', 'kinky', 'booze', 'bimbo', 'tramp', 'idiot', 'moron', 'crack', 'drugs', 'kills', 'death', 'dicks', 'bitch', 'butts', 'anals', 'enema', 'pubic', 'vomit', 'bowel', 'feces', 'faggs', 'slags', 'whips', 'satan']);
-const ANSWERS5 = [...load([10, 20])].filter(w => w.length === 5 && !/[^s]s$/.test(w) && !/ed$/.test(w) && !NOT_ANSWERS.has(w));
+const NOT_ANSWERS = new Set(['muter', 'lamer', 'odder', 'sizer', 'coyer', 'purer', 'octal', 'tilde', 'sunup', 'opium', 'noose', 'grope', 'slain', 'bitch', 'whore', 'penis', 'dildo', 'pussy', 'boobs', 'horny', 'semen', 'sperm', 'nigga', 'negro', 'slave', 'rapes', 'raped', 'kinky', 'booze', 'bimbo', 'tramp', 'idiot', 'moron', 'crack', 'drugs', 'kills', 'death', 'dicks', 'bitch', 'butts', 'anals', 'enema', 'pubic', 'vomit', 'bowel', 'feces', 'faggs', 'slags', 'whips', 'satan']);
+const ANSWERS5 = [...load([10, 20, 35])].filter(w => w.length === 5 && !/[^s]s$/.test(w) && !/(ed|ing)$/.test(w) && !NOT_ANSWERS.has(w));
 
 // Scramble words: common 6-7 letter words, skipping plurals, -ed/-ing/-ly/-er/-est forms and dark topics
 const DARK = /sex|rape|nazi|racis|heroin|cocain|suicid|murder|abuse|porn|terror|kill|slave|whore|bitch|penis|vagin|naked|nude|drug|bomb|corpse|kidnap|assault|torture|atheis|genocid/;
