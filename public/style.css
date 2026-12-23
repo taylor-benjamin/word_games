@@ -133,7 +133,8 @@ input:focus { border-color: var(--accent); }
 .mgrid { display: grid; gap: 8px; width: min(100%, 360px); margin: 0 auto; }
 .mcell { aspect-ratio: 1; border-radius: 10px; background: var(--card); transition: background .15s; }
 .mcell.lit { background: var(--accent); box-shadow: 0 0 20px rgba(255,204,51,.6); }
-.mcell.tap { background: #4cc9f0; }
+.mcell.tap { background: #4cc9f0; color: #062033; font-weight: 900; font-size: 20px; }
+.qstats .ordered { color: var(--accent); }
 
 /* Letter Hive */
 .hiveword { text-align: center; font-size: 32px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; min-height: 44px; word-break: break-all; }

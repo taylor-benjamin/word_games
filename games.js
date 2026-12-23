@@ -275,24 +275,37 @@ const scramble = {
 };
 
 // ---------- Flash Grid: memorize lit squares, levels get harder
+// Grid grows 4x4 -> 7x7 and squares go from 3 up to 16. Every 4th level is an "in order" level:
+// squares light one at a time and must be tapped back in the same order.
+// Lit time shrinks as levels climb.
 function memPattern(level) {
-  const size = level <= 2 ? 4 : level <= 5 ? 5 : 6;
-  const count = Math.min(level + 2, 12);
-  return { size, count, cells: shuffle([...Array(size * size).keys()]).slice(0, count).sort((a, b) => a - b) };
+  const size = level <= 2 ? 4 : level <= 5 ? 5 : level <= 9 ? 6 : 7;
+  const ordered = level % 4 === 0;
+  const count = ordered ? Math.min(3 + level / 4, 9) : Math.min(level + 2, 16);
+  const cells = shuffle([...Array(size * size).keys()]).slice(0, count);
+  if (!ordered) cells.sort((a, b) => a - b);
+  const stepMs = Math.max(350, 700 - level * 20);
+  const showMs = ordered ? count * stepMs : Math.max(700, 1000 + count * 200 - (level - 1) * 50);
+  return { size, count, cells, ordered, stepMs, showMs };
 }
 const memory = {
-  key: 'memory', title: 'Flash Grid', tag: 'memory squares', seconds: 90,
-  howto: 'Squares light up for a moment. Tap the same ones from memory. Three lives.',
+  key: 'memory', title: 'Flash Grid', tag: 'memory squares', seconds: 120,
+  howto: 'Squares light up for a moment. Tap the same ones from memory. Some levels light up one at a time: tap those in order. Three lives.',
   setup: () => ({}),
   init: () => ({ level: 1, lives: 3, pat: memPattern(1), show: 1 }),
-  view: (sh, st) => ({ level: st.level, lives: st.lives, size: st.pat.size, count: st.pat.count, cells: st.pat.cells, show: st.show }),
+  view: (sh, st) => ({
+    level: st.level, lives: st.lives, size: st.pat.size, count: st.pat.count, cells: st.pat.cells, show: st.show,
+    ordered: st.pat.ordered, stepMs: st.pat.stepMs, showMs: st.pat.showMs,
+  }),
   act(sh, st, m) {
     if (m.a !== 'submit' || !Array.isArray(m.cells)) return;
-    const pick = [...new Set(m.cells.map(Number))].sort((a, b) => a - b);
-    const ok = pick.length === st.pat.count && pick.every((v, i) => v === st.pat.cells[i]);
+    const taps = m.cells.map(Number);
+    const ok = st.pat.ordered
+      ? taps.length === st.pat.count && taps.every((v, i) => v === st.pat.cells[i])
+      : (() => { const pick = [...new Set(taps)].sort((a, b) => a - b); return pick.length === st.pat.count && pick.every((v, i) => v === st.pat.cells[i]); })();
     st.show++;
     if (ok) {
-      const pts = 30 * st.level;
+      const pts = Math.round(20 * st.level * (st.pat.ordered ? 1.5 : 1)); // reaching level 10 is about 1,200, in line with other games
       st.level++;
       st.pat = memPattern(st.level);
       return { points: pts, flash: `Level ${st.level - 1} cleared` };

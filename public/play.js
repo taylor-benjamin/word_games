@@ -61,7 +61,7 @@
 
   function onState(m) {
     const key = m.game && ['intro', 'play', 'results'].includes(m.phase) ? `${m.round}:${m.game.key}` : m.phase;
-    if (key !== roundKey) { roundKey = key; if (L.t) clearTimeout(L.t); L = {}; }
+    if (key !== roundKey) { roundKey = key; if (L.t) clearTimeout(L.t); (L.timers || []).forEach(clearTimeout); L = {}; }
     S = m;
     if (m.flash) toast(m.flash);
     render();
@@ -285,24 +285,34 @@
 
   R.memory = (el, v, m) => {
     if (L.show !== v.show) {
-      L.show = v.show; L.taps = []; L.lock = false; L.showing = true;
-      clearTimeout(L.t);
-      L.t = setTimeout(() => { L.showing = false; if (S && S.phase === 'play') renderGame(); }, 1000 + v.count * 200);
+      L.show = v.show; L.taps = []; L.lock = false; L.showing = true; L.step = -1;
+      (L.timers || []).forEach(clearTimeout);
+      const redraw = () => { if (S && S.phase === 'play') renderGame(); };
+      const lead = v.ordered ? 500 : 0; // short pause so the first square in a sequence isn't missed
+      L.timers = v.ordered ? v.cells.map((_, k) => setTimeout(() => { L.step = k; redraw(); }, lead + k * v.stepMs)) : [];
+      L.timers.push(setTimeout(() => { L.showing = false; redraw(); }, lead + v.showMs));
+      L.t = L.timers[L.timers.length - 1];
     }
     let cells = '';
     for (let i = 0; i < v.size * v.size; i++) {
-      const on = L.showing ? v.cells.includes(i) : L.taps.includes(i);
-      cells += `<button class="mcell ${on ? (L.showing ? 'lit' : 'tap') : ''}" data-c="${i}"></button>`;
+      const lit = L.showing && (v.ordered ? v.cells[L.step] === i : v.cells.includes(i));
+      const tapN = L.taps.indexOf(i);
+      const on = L.showing ? lit : tapN >= 0;
+      cells += `<button class="mcell ${on ? (L.showing ? 'lit' : 'tap') : ''}" data-c="${i}">${!L.showing && v.ordered && tapN >= 0 ? tapN + 1 : ''}</button>`;
     }
+    const status = m.me.done ? '' : L.showing ? (v.ordered ? 'Watch the order…' : 'Watch…') : `${v.ordered ? 'In order! ' : ''}Tap ${v.count - L.taps.length}`;
     el.innerHTML = `<div class="mem">
-      <div class="qstats"><span>Level ${v.level}</span><span>${m.me.done ? '' : L.showing ? 'Watch…' : `Tap ${v.count - L.taps.length}`}</span><span>${'♥'.repeat(Math.max(0, v.lives))}</span></div>
+      <div class="qstats"><span>Level ${v.level}</span><span class="${v.ordered ? 'ordered' : ''}">${status}</span><span>${'♥'.repeat(Math.max(0, v.lives))}</span></div>
       <div class="mgrid" style="grid-template-columns:repeat(${v.size},1fr)">${cells}</div></div>`;
     el.onclick = e => {
       const c = e.target.closest('[data-c]');
       if (!c || L.showing || L.lock || m.me.done) return;
       const i = +c.dataset.c;
-      if (L.taps.includes(i)) L.taps = L.taps.filter(x => x !== i);
-      else L.taps.push(i);
+      if (L.taps.includes(i)) {
+        // In order mode only the last tap can be undone
+        if (!v.ordered) L.taps = L.taps.filter(x => x !== i);
+        else if (L.taps[L.taps.length - 1] === i) L.taps.pop();
+      } else L.taps.push(i);
       if (L.taps.length === v.count) { L.lock = true; act({ a: 'submit', cells: L.taps }); }
       renderGame();
     };
