@@ -288,19 +288,22 @@ const bitCount = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
 // No S: keeps plurals from padding the list
 const HIVE_POOL = [...W.VALID].filter(w => w.length >= 4 && !w.includes('s')).map(w => [w, maskOf(w)]);
 const HIVE_SEEDS = [...W.COMMON].filter(w => w.length >= 7 && !w.includes('s') && bitCount(maskOf(w)) === 7);
+const usedHives = new Set(); // letter sets already played since the server started
 function makeHive() {
   let best = null;
   for (let t = 0; t < 300; t++) {
     const seed = HIVE_SEEDS[rint(HIVE_SEEDS.length)];
     const all = maskOf(seed);
+    if (usedHives.has(all)) continue;
     const letters = [...new Set(seed)];
     const center = letters[rint(7)];
     const answers = HIVE_POOL.filter(([, m]) => (m & ~all) === 0 && (m & bit(center))).map(([w]) => w);
     const common = answers.filter(w => W.COMMON.has(w));
     const hive = { center, outer: shuffle(letters.filter(l => l !== center)), all, answers: new Set(answers), common };
-    if (common.length >= 18 && common.length <= 70) return hive;
+    if (common.length >= 18 && common.length <= 70) { usedHives.add(all); return hive; }
     if (!best || Math.abs(common.length - 35) < Math.abs(best.common.length - 35)) best = hive;
   }
+  if (best) usedHives.add(best.all);
   return best;
 }
 const hiveScore = (w, all) => (w.length === 4 ? 20 : w.length * 10) + (maskOf(w) === all ? 150 : 0);
