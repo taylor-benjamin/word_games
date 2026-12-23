@@ -1,0 +1,423 @@
+'use strict';
+// Each game: setup() makes the shared puzzle for the round, init() makes one player's state,
+// view() is what that player's phone sees, act() handles a move, progress() feeds the TV.
+// act() returns { points, done, flash }. ctx.bonus(max) scales by time left.
+const D = require('./data');
+const W = require('./words');
+const G = require('./geo');
+
+const rint = n => Math.floor(Math.random() * n);
+function shuffle(a) {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Draws without repeats until the list runs out
+function picker(list) {
+  let bag = [];
+  return () => { if (!bag.length) bag = shuffle(list); return bag.pop(); };
+}
+
+// ---------- Word Hunt: guess a 5-letter word in 6 tries
+const nextWord = picker(D.WORDS);
+function markGuess(guess, ans) {
+  const res = Array(5).fill('x'), left = {};
+  for (let i = 0; i < 5; i++) {
+    if (guess[i] === ans[i]) res[i] = 'g';
+    else left[ans[i]] = (left[ans[i]] || 0) + 1;
+  }
+  for (let i = 0; i < 5; i++) {
+    if (res[i] !== 'g' && left[guess[i]] > 0) { res[i] = 'y'; left[guess[i]]--; }
+  }
+  return res.join('');
+}
+const greens = st => Math.max(0, ...st.marks.map(m => (m.match(/g/g) || []).length));
+
+const wordhunt = {
+  key: 'wordhunt', title: 'Word Hunt', seconds: 150,
+  howto: 'Find the hidden 5-letter word in 6 guesses. Teal means right letter, right spot. Orange means right letter, wrong spot.',
+  setup: () => ({ answer: nextWord() }),
+  init: () => ({ guesses: [], marks: [], solved: false }),
+  view: (sh, st, reveal) => ({
+    guesses: st.guesses, marks: st.marks, solved: st.solved,
+    answer: reveal || st.solved || st.guesses.length >= 6 ? sh.answer : null,
+  }),
+  act(sh, st, m, ctx) {
+    if (m.a !== 'guess') return;
+    const w = String(m.word || '').toLowerCase();
+    if (!/^[a-z]{5}$/.test(w)) return { flash: 'Five letters, please' };
+    if (st.guesses.includes(w)) return { flash: 'Already tried that' };
+    if (!W.FIVES.has(w) && !D.WORDS.includes(w)) return { flash: 'Not in the word list' };
+    st.guesses.push(w);
+    st.marks.push(markGuess(w, sh.answer));
+    if (w === sh.answer) {
+      st.solved = true;
+      return { done: true, points: 300 + (6 - st.guesses.length) * 100 + ctx.bonus(400), flash: 'Got it!' };
+    }
+    if (st.guesses.length >= 6) return { done: true, points: greens(st) * 30, flash: 'Out of guesses' };
+  },
+  timeUp: (sh, st) => greens(st) * 30,
+  progress: (sh, st) => ({
+    text: st.solved ? `Solved in ${st.guesses.length}` : `${st.guesses.length}/6 guesses`,
+    pct: st.solved ? 1 : st.guesses.length / 6,
+    marks: st.marks,
+  }),
+};
+
+// ---------- Link Four: sort 16 words into 4 groups
+const nextGrid = picker(D.GRIDS);
+const linkfour = {
+  key: 'linkfour', title: 'Link Four', seconds: 180,
+  howto: 'Sort 16 words into 4 secret groups of 4. Pick four, then submit. Four mistakes and you are out.',
+  setup() {
+    const groups = nextGrid();
+    return { groups, words: shuffle(groups.flatMap(g => g.words)) };
+  },
+  init: () => ({ found: [], mistakes: 0, tried: [] }),
+  view(sh, st, reveal) {
+    const out = st.mistakes >= 4;
+    const groups = st.found.map(i => ({ ...sh.groups[i], level: i }));
+    if (reveal || out) {
+      sh.groups.forEach((g, i) => { if (!st.found.includes(i)) groups.push({ ...g, level: i, missed: true }); });
+    }
+    const gone = new Set(groups.flatMap(g => g.words));
+    return { words: sh.words.filter(w => !gone.has(w)), groups, mistakes: st.mistakes, out };
+  },
+  act(sh, st, m, ctx) {
+    if (m.a !== 'guess' || !Array.isArray(m.words)) return;
+    const pick = [...new Set(m.words.map(String))];
+    if (pick.length !== 4) return { flash: 'Pick exactly four' };
+    const gone = new Set(st.found.flatMap(i => sh.groups[i].words));
+    if (pick.some(w => !sh.words.includes(w) || gone.has(w))) return;
+    const key = [...pick].sort().join('|');
+    if (st.tried.includes(key)) return { flash: 'Already tried that' };
+    const gi = sh.groups.findIndex(g => pick.every(w => g.words.includes(w)));
+    if (gi >= 0) {
+      st.found.push(gi);
+      if (st.found.length === 4) {
+        return { done: true, points: 200 + Math.max(0, ctx.bonus(400) - st.mistakes * 50), flash: 'All four!' };
+      }
+      return { points: 200, flash: sh.groups[gi].name };
+    }
+    st.tried.push(key);
+    st.mistakes++;
+    if (st.mistakes >= 4) return { done: true, flash: 'Out of mistakes' };
+    const close = sh.groups.some((g, i) => !st.found.includes(i) && pick.filter(w => g.words.includes(w)).length === 3);
+    return { flash: close ? 'One away!' : 'Not a group' };
+  },
+  timeUp: () => 0,
+  progress: (sh, st) => ({
+    text: `${st.found.length}/4 groups${st.mistakes ? ` · ${st.mistakes} miss` : ''}`,
+    pct: st.found.length / 4,
+  }),
+};
+
+// ---------- Mini Sudoku: 6x6 grid, boxes are 2 rows x 3 cols
+function makeSudoku() {
+  const digits = shuffle([1, 2, 3, 4, 5, 6]);
+  const rows = shuffle([0, 1, 2]).flatMap(b => shuffle([0, 1]).map(r => b * 2 + r));
+  const cols = shuffle([0, 1]).flatMap(s => shuffle([0, 1, 2]).map(c => s * 3 + c));
+  const solution = [];
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      const R = rows[r], C = cols[c];
+      solution.push(digits[(R * 3 + Math.floor(R / 2) + C) % 6]);
+    }
+  }
+  const puzzle = solution.slice();
+  for (const i of shuffle([...Array(36).keys()]).slice(0, 21)) puzzle[i] = 0; // 15 clues
+  return { puzzle, solution };
+}
+function sudokuOk(g) {
+  for (let k = 0; k < 6; k++) {
+    const row = new Set(), col = new Set(), box = new Set();
+    for (let j = 0; j < 6; j++) {
+      row.add(g[k * 6 + j]);
+      col.add(g[j * 6 + k]);
+      const r = Math.floor(k / 2) * 2 + Math.floor(j / 3), c = (k % 2) * 3 + (j % 3);
+      box.add(g[r * 6 + c]);
+    }
+    if (row.size < 6 || col.size < 6 || box.size < 6 || row.has(0)) return false;
+  }
+  return true;
+}
+const sudoku = {
+  key: 'sudoku', title: 'Mini Sudoku', seconds: 240,
+  howto: 'Fill the 6×6 grid so every row, column and box has 1 to 6 exactly once.',
+  setup: makeSudoku,
+  init: sh => ({ grid: sh.puzzle.slice(), solved: false }),
+  view: (sh, st, reveal) => ({ puzzle: sh.puzzle, grid: st.grid, solved: st.solved, solution: reveal ? sh.solution : null }),
+  act(sh, st, m, ctx) {
+    if (m.a !== 'set') return;
+    const i = m.i | 0, v = m.v | 0;
+    if (i < 0 || i > 35 || v < 0 || v > 6 || sh.puzzle[i]) return;
+    st.grid[i] = v;
+    if (!st.grid.includes(0)) {
+      if (sudokuOk(st.grid)) { st.solved = true; return { done: true, points: 500 + ctx.bonus(600), flash: 'Solved!' }; }
+      return { flash: 'Full, but something is off' };
+    }
+  },
+  timeUp: (sh, st) => st.grid.reduce((n, v, i) => n + (!sh.puzzle[i] && v === sh.solution[i] ? 15 : 0), 0),
+  progress(sh, st) {
+    const empty = sh.puzzle.filter(v => !v).length;
+    const filled = st.grid.filter((v, i) => v && !sh.puzzle[i]).length;
+    return { text: st.solved ? 'Solved' : `${filled}/${empty} filled`, pct: st.solved ? 1 : (filled / empty) * 0.95 };
+  },
+};
+
+// ---------- Quick Maths: score attack for 60 seconds
+function mathProblem(i) {
+  const lvl = Math.min(3, Math.floor(i / 5));
+  const t = rint(4);
+  const big = () => rint(9 + lvl * 25) + 2;
+  if (t === 0) { const a = big(), b = big(); return { q: `${a} + ${b}`, a: a + b }; }
+  if (t === 1) { const a = big(), b = big(); const [x, y] = a >= b ? [a, b] : [b, a]; return { q: `${x} − ${y}`, a: x - y }; }
+  if (t === 2) { const a = rint(4 + lvl * 3) + 2, b = rint(8) + 2; return { q: `${a} × ${b}`, a: a * b }; }
+  const b = rint(8) + 2, ans = rint(4 + lvl * 2) + 2;
+  return { q: `${b * ans} ÷ ${b}`, a: ans };
+}
+const quickmath = {
+  key: 'quickmath', title: 'Quick Maths', seconds: 60,
+  howto: 'Solve as many as you can in 60 seconds. Streaks earn extra.',
+  setup: () => ({ problems: Array.from({ length: 200 }, (_, i) => mathProblem(i)) }),
+  init: () => ({ i: 0, right: 0, wrong: 0, streak: 0 }),
+  view: (sh, st) => ({ q: sh.problems[st.i].q, n: st.i, right: st.right, wrong: st.wrong, streak: st.streak }),
+  act(sh, st, m) {
+    if (m.a !== 'answer') return;
+    const v = String(m.v ?? '').trim();
+    if (!/^\d{1,5}$/.test(v)) return;
+    const p = sh.problems[st.i];
+    st.i = Math.min(st.i + 1, sh.problems.length - 1);
+    if (Number(v) === p.a) {
+      st.right++; st.streak++;
+      return { points: 40 + 5 * Math.min(st.streak - 1, 4), flash: st.streak >= 3 ? `${st.streak} in a row!` : 'Correct' };
+    }
+    st.wrong++; st.streak = 0;
+    return { flash: `It was ${p.a}` };
+  },
+  timeUp: () => 0,
+  progress: (sh, st) => ({ text: `${st.right} right`, pct: Math.min(1, st.right / 25) }),
+};
+
+// ---------- Scramble: unscramble 5 words
+const nextScramble = picker(D.SCRAMBLE);
+function mix(w) {
+  let s;
+  do { s = shuffle(w.split('')).join(''); } while (s === w);
+  return s.toUpperCase();
+}
+const scramble = {
+  key: 'scramble', title: 'Scramble', seconds: 120,
+  howto: 'Unscramble 5 words. Tap letters to spell. Skip if stuck.',
+  setup() {
+    const words = [];
+    while (words.length < 5) { const w = nextScramble(); if (!words.includes(w)) words.push(w); }
+    return { words, mixed: words.map(mix) };
+  },
+  init: () => ({ i: 0, results: [] }),
+  view: (sh, st, reveal) => ({
+    i: st.i, total: sh.words.length,
+    letters: st.i < sh.words.length ? sh.mixed[st.i] : null,
+    results: st.results.map((ok, k) => ({ word: sh.words[k], ok })),
+    remaining: reveal ? sh.words.slice(st.i) : null,
+  }),
+  act(sh, st, m, ctx) {
+    if (st.i >= sh.words.length) return;
+    let ok;
+    if (m.a === 'skip') ok = false;
+    else if (m.a === 'guess') {
+      if (String(m.word || '').toLowerCase() !== sh.words[st.i]) return { flash: 'Not quite' };
+      ok = true;
+    } else return;
+    st.results.push(ok);
+    st.i++;
+    const pts = ok ? 150 : 0;
+    if (st.i >= sh.words.length) {
+      const got = st.results.filter(Boolean).length;
+      return { done: true, points: pts + Math.round((ctx.bonus(400) * got) / sh.words.length), flash: `${got}/5 solved` };
+    }
+    return { points: pts, flash: ok ? 'Nice!' : 'Skipped' };
+  },
+  timeUp: () => 0,
+  progress: (sh, st) => ({ text: `${st.results.filter(Boolean).length}/5 words`, pct: st.i / sh.words.length }),
+};
+
+// ---------- Flash Grid: memorize lit squares, levels get harder
+function memPattern(level) {
+  const size = level <= 2 ? 4 : level <= 5 ? 5 : 6;
+  const count = Math.min(level + 2, 12);
+  return { size, count, cells: shuffle([...Array(size * size).keys()]).slice(0, count).sort((a, b) => a - b) };
+}
+const memory = {
+  key: 'memory', title: 'Flash Grid', seconds: 90,
+  howto: 'Squares light up for a moment. Tap the same ones from memory. Three lives.',
+  setup: () => ({}),
+  init: () => ({ level: 1, lives: 3, pat: memPattern(1), show: 1 }),
+  view: (sh, st) => ({ level: st.level, lives: st.lives, size: st.pat.size, count: st.pat.count, cells: st.pat.cells, show: st.show }),
+  act(sh, st, m) {
+    if (m.a !== 'submit' || !Array.isArray(m.cells)) return;
+    const pick = [...new Set(m.cells.map(Number))].sort((a, b) => a - b);
+    const ok = pick.length === st.pat.count && pick.every((v, i) => v === st.pat.cells[i]);
+    st.show++;
+    if (ok) {
+      const pts = 30 * st.level;
+      st.level++;
+      st.pat = memPattern(st.level);
+      return { points: pts, flash: `Level ${st.level - 1} cleared` };
+    }
+    st.lives--;
+    if (st.lives <= 0) return { done: true, flash: 'Out of lives' };
+    st.pat = memPattern(st.level);
+    return { flash: 'Missed one' };
+  },
+  timeUp: () => 0,
+  progress: (sh, st) => ({ text: `Level ${st.level} · ${'♥'.repeat(Math.max(0, st.lives))}`, pct: Math.min(1, (st.level - 1) / 10) }),
+};
+
+// ---------- Letter Hive: make words from 7 letters, center letter required
+const bit = ch => 1 << (ch.charCodeAt(0) - 97);
+const maskOf = w => { let m = 0; for (const ch of w) m |= bit(ch); return m; };
+const bitCount = m => { let c = 0; while (m) { m &= m - 1; c++; } return c; };
+// No S: keeps plurals from padding the list
+const HIVE_POOL = [...W.VALID].filter(w => w.length >= 4 && !w.includes('s')).map(w => [w, maskOf(w)]);
+const HIVE_SEEDS = [...W.COMMON].filter(w => w.length >= 7 && !w.includes('s') && bitCount(maskOf(w)) === 7);
+function makeHive() {
+  let best = null;
+  for (let t = 0; t < 300; t++) {
+    const seed = HIVE_SEEDS[rint(HIVE_SEEDS.length)];
+    const all = maskOf(seed);
+    const letters = [...new Set(seed)];
+    const center = letters[rint(7)];
+    const answers = HIVE_POOL.filter(([, m]) => (m & ~all) === 0 && (m & bit(center))).map(([w]) => w);
+    const common = answers.filter(w => W.COMMON.has(w));
+    const hive = { center, outer: shuffle(letters.filter(l => l !== center)), all, answers: new Set(answers), common };
+    if (common.length >= 18 && common.length <= 70) return hive;
+    if (!best || Math.abs(common.length - 35) < Math.abs(best.common.length - 35)) best = hive;
+  }
+  return best;
+}
+const hiveScore = (w, all) => (w.length === 4 ? 20 : w.length * 10) + (maskOf(w) === all ? 150 : 0);
+const hive = {
+  key: 'hive', title: 'Letter Hive', seconds: 150,
+  howto: 'Make words of 4+ letters from the 7 letters. Every word needs the center letter. Letters can repeat. Use all 7 for a big bonus.',
+  setup: makeHive,
+  init: () => ({ found: [] }),
+  view: (sh, st, reveal) => ({
+    center: sh.center, outer: sh.outer, found: st.found, total: sh.common.length,
+    best: reveal ? sh.common.filter(w => maskOf(w) === sh.all).concat(sh.common.filter(w => maskOf(w) !== sh.all && !st.found.includes(w)).sort((a, b) => b.length - a.length)).slice(0, 8) : null,
+  }),
+  act(sh, st, m) {
+    if (m.a !== 'word') return;
+    const w = String(m.word || '').toLowerCase();
+    if (!/^[a-z]+$/.test(w)) return;
+    if (w.length < 4) return { flash: 'Too short' };
+    if ((maskOf(w) & ~sh.all) !== 0) return { flash: 'Bad letters' };
+    if (!w.includes(sh.center)) return { flash: 'Needs the center letter' };
+    if (st.found.includes(w)) return { flash: 'Already found' };
+    if (!sh.answers.has(w)) return { flash: 'Not in the word list' };
+    st.found.push(w);
+    const pts = hiveScore(w, sh.all);
+    return { points: pts, flash: maskOf(w) === sh.all ? `All seven! +${pts}` : `+${pts}` };
+  },
+  timeUp: () => 0,
+  progress: (sh, st) => ({ text: `${st.found.length} word${st.found.length === 1 ? "" : "s"}${st.found.some(w => maskOf(w) === sh.all) ? ' · all seven!' : ''}`, pct: Math.min(1, st.found.length / Math.max(1, sh.common.length * 0.5)) }),
+};
+
+// ---------- Letter Grid: trace words through touching letters on a 4x4 grid
+const GRID_BAG = 'eeeeeeeeeeeeaaaaaaaaaiiiiiiiioooooooonnnnnnrrrrrrttttttllllssssssuuuudddddggghhhhccccmmmppbbffyywwkvjxqz';
+const VOWEL = /[aeiou]/;
+function adjacent(a, b) {
+  const dr = Math.abs(Math.floor(a / 4) - Math.floor(b / 4)), dc = Math.abs((a % 4) - (b % 4));
+  return a !== b && dr <= 1 && dc <= 1;
+}
+function solveGrid(cells) {
+  const found = new Set();
+  const dfs = (i, used, s) => {
+    s += cells[i];
+    if (!W.PREFIX.has(s)) return;
+    if (s.length >= 3 && W.VALID.has(s)) found.add(s);
+    for (let j = 0; j < 16; j++) if (!(used & (1 << j)) && adjacent(i, j)) dfs(j, used | (1 << j), s);
+  };
+  for (let i = 0; i < 16; i++) dfs(i, 1 << i, '');
+  return found;
+}
+function makeGrid() {
+  let best = null;
+  for (let t = 0; t < 40; t++) {
+    const cells = Array.from({ length: 16 }, () => { const ch = GRID_BAG[rint(GRID_BAG.length)]; return ch === 'q' ? 'qu' : ch; });
+    const vowels = cells.filter(c => VOWEL.test(c)).length;
+    if (vowels < 5 || vowels > 7) continue;
+    const words = solveGrid(cells);
+    const common = [...words].filter(w => W.COMMON.has(w));
+    const g = { cells, words, common };
+    if (common.length >= 40) return g;
+    if (!best || common.length > best.common.length) best = g;
+  }
+  return best;
+}
+const GRID_PTS = [0, 0, 0, 10, 20, 40, 70, 110, 160];
+const gridScore = w => GRID_PTS[Math.min(w.length, 8)] + (w.length > 8 ? (w.length - 8) * 40 : 0);
+const lettergrid = {
+  key: 'lettergrid', title: 'Letter Grid', seconds: 120,
+  howto: 'Drag through touching letters to spell words of 3+ letters. Diagonals count. Longer words score way more.',
+  setup: makeGrid,
+  init: () => ({ found: [] }),
+  view: (sh, st, reveal) => ({
+    cells: sh.cells, found: st.found, total: sh.common.length,
+    best: reveal ? sh.common.filter(w => !st.found.includes(w)).sort((a, b) => b.length - a.length).slice(0, 8) : null,
+  }),
+  act(sh, st, m) {
+    if (m.a !== 'word' || !Array.isArray(m.path)) return;
+    const path = m.path.map(n => n | 0);
+    if (path.some(i => i < 0 || i > 15) || new Set(path).size !== path.length) return;
+    for (let k = 1; k < path.length; k++) if (!adjacent(path[k - 1], path[k])) return;
+    const w = path.map(i => sh.cells[i]).join('');
+    if (w.length < 3) return { flash: 'Too short' };
+    if (st.found.includes(w)) return { flash: 'Already found' };
+    if (!sh.words.has(w)) return { flash: `${w.toUpperCase()}? Not a word` };
+    st.found.push(w);
+    return { points: gridScore(w), flash: `${w.toUpperCase()} +${gridScore(w)}` };
+  },
+  timeUp: () => 0,
+  progress: (sh, st) => ({ text: `${st.found.length} word${st.found.length === 1 ? "" : "s"}`, pct: Math.min(1, st.found.length / 25) }),
+};
+
+// ---------- Globe Hunt: guess the secret country, hints show how far away you are
+const globe = {
+  key: 'globe', title: 'Globe Hunt', seconds: 150,
+  howto: 'Find the secret country. Each guess shows how far it is from the target and heats up on the map. Neighbors show 0 km.',
+  setup: () => ({ target: G.TARGETS[rint(G.TARGETS.length)] }),
+  init: () => ({ guesses: [], found: false }),
+  view: (sh, st, reveal) => ({
+    guesses: st.guesses, found: st.found,
+    target: reveal || st.found ? { id: sh.target, name: G.COUNTRIES[sh.target].name } : null,
+  }),
+  act(sh, st, m, ctx) {
+    if (m.a !== 'guess') return;
+    const id = Number(m.id);
+    const c = G.COUNTRIES[id];
+    if (!Number.isInteger(id) || !c) return;
+    if (st.guesses.some(g => g.id === id)) return { flash: 'Already guessed' };
+    const km = id === sh.target ? 0 : G.distanceKm(id, sh.target);
+    st.guesses.push({ id, name: c.name, km, hit: id === sh.target });
+    if (id === sh.target) {
+      st.found = true;
+      return { done: true, points: 300 + Math.max(0, 12 - st.guesses.length) * 30 + ctx.bonus(400), flash: `${c.name}! Found it` };
+    }
+    return { flash: km === 0 ? `${c.name} touches it!` : `${c.name}: ${km.toLocaleString('en-US')} km` };
+  },
+  timeUp(sh, st) {
+    if (!st.guesses.length) return 0;
+    const closest = Math.min(...st.guesses.map(g => g.km));
+    return Math.max(0, Math.round(200 - closest / 25));
+  },
+  progress(sh, st) {
+    if (st.found) return { text: `Found in ${st.guesses.length}`, pct: 1 };
+    if (!st.guesses.length) return { text: 'No guesses yet', pct: 0 };
+    const closest = Math.min(...st.guesses.map(g => g.km));
+    return { text: `${st.guesses.length} guesses · closest ${closest.toLocaleString('en-US')} km`, pct: Math.max(0.05, 1 - closest / 8000) * 0.9 };
+  },
+};
+
+const GAMES = { wordhunt, linkfour, sudoku, quickmath, scramble, memory, hive, lettergrid, globe };
+module.exports = { GAMES, ORDER: Object.keys(GAMES), shuffle, _test: { markGuess, sudokuOk, makeSudoku, makeHive, makeGrid, solveGrid, adjacent } };

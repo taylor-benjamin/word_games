@@ -1,0 +1,74 @@
+# Brain Brawl
+
+A party puzzle game for the living room. Your computer runs the game and shows a live leaderboard on the TV. Everyone plays on their own phone by scanning a QR code.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```bash
+npm install
+npm start
+```
+
+The TV screen opens in your browser at `http://localhost:3000`. Plug the computer into the TV with HDMI and press **F** for fullscreen.
+
+Friends scan the QR code with their phone camera. **Phones must be on the same Wi-Fi as the computer.** The first time you run it, Windows may ask whether Node can use the network: allow it on **private networks**.
+
+## How a game goes
+
+1. Players scan and enter a name. The first player gets a 👑 and can start from their phone.
+2. In the lobby, tap game names on the TV to switch them on or off and set how many rounds to play.
+3. Each round: a short how-to screen, then everyone plays the same puzzle at the same time.
+4. The TV leaderboard updates live as points come in. Finishing faster earns a bigger bonus.
+5. After the last round the TV shows a podium. Press **Space** to play again.
+
+## The games
+
+| Game | What you do | Time |
+|---|---|---|
+| Word Hunt | Guess a hidden 5-letter word in 6 tries | 2:30 |
+| Link Four | Sort 16 words into 4 hidden groups | 3:00 |
+| Mini Sudoku | Fill a 6×6 grid | 4:00 |
+| Quick Maths | Solve as many sums as you can | 1:00 |
+| Scramble | Unscramble 5 words | 2:00 |
+| Flash Grid | Remember which squares lit up | 1:30 |
+| Letter Hive | Make words from 7 letters, center letter required | 2:30 |
+| Letter Grid | Drag through touching letters to spell words | 2:00 |
+| Globe Hunt | Find the secret country using distance hints | 2:30 |
+
+A round ends early once everyone is done.
+
+## TV controls
+
+| Key | Action |
+|---|---|
+| Space | Start game, or play again at the end |
+| N or → | Skip to the next screen |
+| F | Fullscreen |
+
+Hover the bottom right corner for Skip, End game and Fullscreen buttons. Hover a player in the lobby and click ✕ to remove them.
+
+## Settings
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PORT` | 3000 | Port to run on |
+| `HOST_IP` | auto | Address put in the QR code, if the wrong network adapter is picked |
+| `NO_OPEN` | unset | Set to stop the browser opening on start |
+
+## Troubleshooting
+
+- **Phones can't load the page:** check they're on the same Wi-Fi (not guest Wi-Fi or mobile data), and allow Node through Windows Firewall.
+- **QR code shows the wrong address:** run with `HOST_IP` set to your computer's Wi-Fi address (find it with `ipconfig`).
+- **A phone locked or dropped:** reopen the page. The player rejoins with the same name and score.
+
+## Adding puzzles
+
+- Word Hunt answers, Scramble words and Link Four puzzles are in [data.js](data.js).
+- Each game is one object in [games.js](games.js) with `setup`, `init`, `view`, `act` and `progress`. Its phone screen is in [public/play.js](public/play.js).
+
+## Credits
+
+- Word lists: [SCOWL](http://wordlist.aspell.net/) via `wordlist-english` (MIT)
+- Map: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas` (ISC), drawn with `d3-geo`
