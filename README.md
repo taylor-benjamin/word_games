@@ -1,5 +1,8 @@
 # Brain Fart
 
+
+https://brain-fart.onrender.com
+
 A party puzzle game for the living room. Your computer runs the game and shows a live leaderboard on the TV. Everyone plays on their own phone by scanning a QR code.
 
 ## Run it
