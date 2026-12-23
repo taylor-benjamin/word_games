@@ -76,7 +76,7 @@
         : '<p class="muted">Waiting for players…</p>';
       document.getElementById('pc').textContent = S.players.length ? `(${S.players.length})` : '';
       document.getElementById('lineup').innerHTML = S.lineup.map(g =>
-        `<button class="${g.on ? 'on' : ''}" data-toggle="${g.key}" title="Tap to switch on or off">${esc(g.title)}</button>`).join('');
+        `<button class="${g.on ? 'on' : ''}" data-toggle="${g.key}" title="Tap to switch on or off">${esc(g.title)}<small>${esc(g.tag || '')}</small></button>`).join('');
       document.getElementById('rc').textContent = S.rounds;
       document.getElementById('startBtn').disabled = !S.players.length;
     },
@@ -85,9 +85,20 @@
     final() {
       const ps = sorted();
       const pod = (p, n) => p ? `<div class="pod p${n}"><div class="nm"><span class="pdot" style="background:${p.color}"></span>${esc(p.name)}</div><div class="psc">${p.score}</div><div class="blk">${n}</div></div>` : '';
+      const hist = S.history || [];
+      // Per-game table: one row per player, one column per game, best score per game highlighted
+      const tops = hist.map(h => Math.max(0, ...Object.values(h.pts)));
+      const table = hist.length ? `
+        <table class="breakdown">
+          <thead><tr><th></th>${hist.map(h => `<th>${esc(h.title)}</th>`).join('')}<th>Total</th></tr></thead>
+          <tbody>${ps.map((p, r) => `<tr>
+            <td class="who"><span class="rk">${r + 1}</span><span class="pdot" style="background:${p.color}"></span>${esc(p.name)}</td>
+            ${hist.map((h, i) => { const v = h.pts[p.id]; return v == null ? '<td class="na">–</td>' : `<td class="${v > 0 && v === tops[i] ? 'top' : ''}">${v}</td>`; }).join('')}
+            <td class="sum">${p.score}</td></tr>`).join('')}</tbody>
+        </table>` : '';
       document.getElementById('fin').innerHTML = `
-        <div class="podium">${pod(ps[1], 2)}${pod(ps[0], 1)}${pod(ps[2], 3)}</div>
-        <div class="rest">${ps.slice(3).map((p, i) => `<div class="pchip">${i + 4}. <span class="pdot" style="background:${p.color}"></span>${esc(p.name)} · ${p.score}</div>`).join('')}</div>`;
+        <div class="podium ${hist.length ? 'short' : ''}">${pod(ps[1], 2)}${pod(ps[0], 1)}${pod(ps[2], 3)}</div>
+        ${table || `<div class="rest">${ps.slice(3).map((p, i) => `<div class="pchip">${i + 4}. <span class="pdot" style="background:${p.color}"></span>${esc(p.name)} · ${p.score}</div>`).join('')}</div>`}`;
     },
   };
 

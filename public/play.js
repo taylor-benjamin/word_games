@@ -101,6 +101,8 @@
     } else if (m.phase === 'final') {
       body = `<div class="screen center"><div class="kicker">Final</div>
         <div class="plus pop">#${m.me.rank}</div><p>${m.me.score} points</p>
+        ${m.breakdown && m.breakdown.length ? `<div class="mybreak">${m.breakdown.map(b =>
+          `<div class="${b.best ? 'best' : ''}"><span>${esc(b.title)}</span><b>${b.pts == null ? '–' : b.pts}${b.best ? ' 🏆' : ''}</b></div>`).join('')}</div>` : ''}
         ${m.me.vip ? '<button class="btn big" data-act="again">Play again</button>' : '<p class="muted">Thanks for playing</p>'}</div>`;
     }
     $app.innerHTML = top + body;

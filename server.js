@@ -72,8 +72,9 @@ const room = {
   order: [], roundIdx: -1,
   game: null, shared: null,
   endsAt: 0, timer: null,
+  history: [], // [{ title, pts: { playerId: points } }] per finished round
   enabled: new Set(ORDER), // games the host left switched on
-  rounds: 6,
+  rounds: 99, // capped at the number of games switched on, so every game plays by default
 };
 
 const safeSend = (ws, s) => { if (ws && ws.readyState === 1) ws.send(s); };
@@ -93,7 +94,8 @@ function hostPayload() {
   const nextKey = room.phase === 'results' ? room.order[room.roundIdx + 1] : null;
   return JSON.stringify({
     t: 'state', ...common(), joinUrl: JOIN_URL,
-    lineup: ORDER.map(k => ({ key: k, title: GAMES[k].title, on: room.enabled.has(k) })),
+    lineup: ORDER.map(k => ({ key: k, title: GAMES[k].title, tag: GAMES[k].tag, on: room.enabled.has(k) })),
+    history: room.phase === 'final' ? room.history : null,
     next: nextKey ? GAMES[nextKey].title : null,
     players: [...room.players.values()].map(p => ({
       id: p.id, name: p.name, color: p.color, score: p.score, roundScore: p.roundScore,
@@ -105,6 +107,11 @@ function hostPayload() {
 function playerPayload(p, flash) {
   return JSON.stringify({
     t: 'you', ...common(), flash: flash || null, count: room.players.size,
+    breakdown: room.phase === 'final' ? room.history.map(h => {
+      const top = Math.max(0, ...Object.values(h.pts));
+      const mine = h.pts[p.id];
+      return { title: h.title, pts: mine ?? null, best: mine != null && mine > 0 && mine === top };
+    }) : null,
     me: { id: p.id, name: p.name, color: p.color, score: p.score, roundScore: p.roundScore, rank: rankOf(p), vip: p.id === vipId(), done: p.done },
     view: inRound() && room.phase !== 'intro' && p.st ? room.game.view(room.shared, p.st, room.phase !== 'play') : null,
   });
@@ -132,6 +139,7 @@ function award(p, pts) {
 const roundCount = () => Math.max(1, Math.min(room.rounds, room.enabled.size));
 function startGame() {
   room.order = shuffle([...room.enabled]).slice(0, roundCount());
+  room.history = [];
   room.roundIdx = -1;
   for (const p of room.players.values()) { p.score = 0; p.roundScore = 0; }
   nextRound();
@@ -153,6 +161,11 @@ function endRound() {
       p.done = true;
     }
   }
+  // Remember everyone's points for this game, for the breakdown at the end
+  room.history.push({
+    title: room.game.title,
+    pts: Object.fromEntries([...room.players.values()].map(p => [p.id, p.roundScore])),
+  });
   setPhase('results', RESULTS_MS, nextRound);
 }
 function finish() { room.game = null; room.shared = null; setPhase('final', 0); }
@@ -239,7 +252,7 @@ function onMessage(ws, m) {
       }
       break;
     case 'rounds':
-      if (isHost && room.phase === 'lobby') { room.rounds = Math.max(1, Math.min(ORDER.length, (room.rounds + (m.d | 0)))); broadcast(); }
+      if (isHost && room.phase === 'lobby') { room.rounds = Math.max(1, Math.min(room.enabled.size, roundCount() + (m.d | 0))); broadcast(); }
       break;
     case 'skip':
       if (!isHost) break;

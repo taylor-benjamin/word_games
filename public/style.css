@@ -59,6 +59,10 @@ input:focus { border-color: var(--accent); }
 #banner { position: fixed; left: 0; right: 0; bottom: 0; background: var(--pink); color: #fff; text-align: center; padding: 8px; font-weight: 800; display: none; z-index: 9; }
 #banner.show { display: block; }
 
+.mybreak { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 4px; }
+.mybreak div { display: flex; justify-content: space-between; padding: 8px 14px; background: var(--card); border-radius: 10px; font-size: 15px; }
+.mybreak div.best { background: var(--accent); color: #1a1300; }
+
 /* Word Hunt */
 .wgrid { display: grid; gap: 6px; margin: 0 auto; width: min(100%, 300px); }
 .wrow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -191,8 +195,10 @@ input:focus { border-color: var(--accent); }
 .pchip .x { opacity: 0; font-size: 1.3vw; margin-left: .3vw; }
 .pchip:hover .x { opacity: .8; }
 .lineup { display: flex; flex-wrap: wrap; gap: .6vw; }
-.lineup button { border: 2px solid var(--line); border-radius: 999px; padding: .4vw 1vw; font-size: 1.3vw; color: var(--muted); text-decoration: line-through; }
-.lineup button.on { color: var(--ink); border-color: var(--accent); text-decoration: none; }
+.lineup { display: grid; grid-template-columns: 1fr 1fr; gap: .5vw; }
+.lineup button { border: 2px solid var(--line); border-radius: .8vw; padding: .4vw .9vw; font-size: 1.2vw; font-weight: 800; color: var(--muted); text-align: left; opacity: .55; }
+.lineup button small { display: block; font-size: .85vw; font-weight: 600; color: var(--muted); }
+.lineup button.on { color: var(--ink); border-color: var(--accent); opacity: 1; }
 .roundsel { display: flex; align-items: center; gap: .8vw; font-size: 1.6vw; color: var(--muted); font-weight: 700; }
 .roundsel b { color: var(--ink); min-width: 2vw; text-align: center; }
 .roundsel button { width: 2.6vw; height: 2.6vw; border-radius: 50%; background: var(--card); font-size: 1.6vw; font-weight: 800; }
@@ -238,9 +244,28 @@ input:focus { border-color: var(--accent); }
 .pod.p3 .blk { height: 15vh; background: #ffb38a; }
 .pod .nm { font-size: 2.4vw; font-weight: 900; display: flex; align-items: center; gap: .6vw; }
 .pod .psc { font-size: 1.8vw; color: var(--muted); font-weight: 700; }
+.podium.short .pod.p1 .blk { height: 14vh; }
+.podium.short .pod.p2 .blk { height: 10vh; }
+.podium.short .pod.p3 .blk { height: 7vh; }
+.podium.short .blk { font-size: 3.5vw; }
+.final { justify-content: flex-start; gap: 2.5vh; }
+.final h1 { font-size: 3.4vw; }
+#fin { display: flex; flex-direction: column; align-items: center; gap: 3vh; width: 100%; }
+.breakdown { border-collapse: separate; border-spacing: 0; font-size: 1.35vw; font-weight: 700; background: var(--card); border-radius: 1vw; overflow: hidden; animation: pop .6s 1.4s backwards; }
+.breakdown th { font-size: 1vw; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 1vh .9vw; font-weight: 800; max-width: 8vw; line-height: 1.15; }
+.breakdown td { padding: .9vh .9vw; text-align: center; font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); }
+.breakdown td.who { text-align: left; white-space: nowrap; display: flex; align-items: center; gap: .6vw; font-weight: 800; }
+.breakdown .rk { color: var(--muted); width: 1.5vw; }
+.breakdown td.top { color: #1a1300; background: var(--accent); font-weight: 900; }
+.breakdown td.na { color: var(--muted); }
+.breakdown td.sum { font-size: 1.6vw; font-weight: 900; background: rgba(255,255,255,.06); }
 .rest { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; }
 .rest .pchip { font-size: 1.6vw; }
 .final .btn { font-size: 2vw; padding: 1.2vw 2.4vw; }
 .ctrl { position: fixed; right: 1.5vw; bottom: 1.5vw; display: flex; gap: .6vw; opacity: .25; transition: .2s; }
 .ctrl:hover { opacity: 1; }
 .ctrl button { background: var(--card); padding: .6vw 1.2vw; border-radius: 999px; font-size: 1.1vw; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

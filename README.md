@@ -18,17 +18,17 @@ Friends scan the QR code with their phone camera. **Phones must be on the same W
 ## How a game goes
 
 1. Players scan and enter a name. The first player gets a 👑 and can start from their phone.
-2. In the lobby, tap game names on the TV to switch them on or off and set how many rounds to play.
+2. In the lobby, tap game names on the TV to switch them on or off. Every game that is on gets played, unless you lower the round count.
 3. Each round: a short how-to screen, then everyone plays the same puzzle at the same time.
 4. The TV leaderboard updates live as points come in. Finishing faster earns a bigger bonus.
-5. After the last round the TV shows a podium. Press **Space** to play again.
+5. After the last round the TV shows a podium and a table of everyone's points in each game (best score per game highlighted). Phones show your own breakdown. Press **Space** to play again.
 
 ## The games
 
 | Game | What you do | Time |
 |---|---|---|
-| Word Hunt | Guess a hidden 5-letter word in 6 tries | 2:30 |
-| Link Four | Sort 16 words into 4 hidden groups | 3:00 |
+| Word Hunt | Guess a hidden 5-letter word in 6 tries (about 900 possible answers) | 2:30 |
+| Link Four | Sort 16 words into 4 hidden groups (20 puzzles) | 3:00 |
 | Mini Sudoku | Fill a 6×6 grid | 4:00 |
 | Quick Maths | Solve as many sums as you can | 1:00 |
 | Scramble | Unscramble 5 words | 2:00 |
@@ -66,7 +66,7 @@ Hover the bottom right corner for Skip, End game and Fullscreen buttons. Hover a
 
 ## Adding puzzles
 
-- Word Hunt answers, Scramble words, Link Four puzzles and Rare Find categories are in [data.js](data.js). Rare Find answers are grouped by tier (common, uncommon, rare, deep cut); `a|b` makes `b` an accepted alias.
+- Word Hunt answers (on top of the common words from the dictionary), Scramble words, Link Four puzzles and Rare Find categories are in [data.js](data.js). Rare Find answers are grouped by tier (common, uncommon, rare, deep cut); `a|b` makes `b` an accepted alias.
 - Each game is one object in [games.js](games.js) with `setup`, `init`, `view`, `act` and `progress`. Its phone screen is in [public/play.js](public/play.js).
 
 ## Credits

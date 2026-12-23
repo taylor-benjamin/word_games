@@ -19,7 +19,7 @@ function picker(list) {
 }
 
 // ---------- Word Hunt: guess a 5-letter word in 6 tries
-const nextWord = picker(D.WORDS);
+const nextWord = picker([...new Set([...D.WORDS, ...W.ANSWERS5])]);
 function markGuess(guess, ans) {
   const res = Array(5).fill('x'), left = {};
   for (let i = 0; i < 5; i++) {
@@ -34,7 +34,7 @@ function markGuess(guess, ans) {
 const greens = st => Math.max(0, ...st.marks.map(m => (m.match(/g/g) || []).length));
 
 const wordhunt = {
-  key: 'wordhunt', title: 'Word Hunt', seconds: 150,
+  key: 'wordhunt', title: 'Word Hunt', tag: 'guess the 5-letter word', seconds: 150,
   howto: 'Find the hidden 5-letter word in 6 guesses. Teal means right letter, right spot. Orange means right letter, wrong spot.',
   setup: () => ({ answer: nextWord() }),
   init: () => ({ guesses: [], marks: [], solved: false }),
@@ -67,7 +67,7 @@ const wordhunt = {
 // ---------- Link Four: sort 16 words into 4 groups
 const nextGrid = picker(D.GRIDS);
 const linkfour = {
-  key: 'linkfour', title: 'Link Four', seconds: 180,
+  key: 'linkfour', title: 'Link Four', tag: 'sort 16 words into 4 groups', seconds: 180,
   howto: 'Sort 16 words into 4 secret groups of 4. Pick four, then submit. Four mistakes and you are out.',
   setup() {
     const groups = nextGrid();
@@ -142,7 +142,7 @@ function sudokuOk(g) {
   return true;
 }
 const sudoku = {
-  key: 'sudoku', title: 'Mini Sudoku', seconds: 240,
+  key: 'sudoku', title: 'Mini Sudoku', tag: '6×6 number grid', seconds: 240,
   howto: 'Fill the 6×6 grid so every row, column and box has 1 to 6 exactly once.',
   setup: makeSudoku,
   init: sh => ({ grid: sh.puzzle.slice(), solved: false }),
@@ -177,7 +177,7 @@ function mathProblem(i) {
   return { q: `${b * ans} ÷ ${b}`, a: ans };
 }
 const quickmath = {
-  key: 'quickmath', title: 'Quick Maths', seconds: 60,
+  key: 'quickmath', title: 'Quick Maths', tag: 'mental math race', seconds: 60,
   howto: 'Solve as many as you can in 60 seconds. Streaks earn extra.',
   setup: () => ({ problems: Array.from({ length: 200 }, (_, i) => mathProblem(i)) }),
   init: () => ({ i: 0, right: 0, wrong: 0, streak: 0 }),
@@ -207,7 +207,7 @@ function mix(w) {
   return s.toUpperCase();
 }
 const scramble = {
-  key: 'scramble', title: 'Scramble', seconds: 120,
+  key: 'scramble', title: 'Scramble', tag: 'unscramble the words', seconds: 120,
   howto: 'Unscramble 5 words. Tap letters to spell. Skip if stuck.',
   setup() {
     const words = [];
@@ -249,7 +249,7 @@ function memPattern(level) {
   return { size, count, cells: shuffle([...Array(size * size).keys()]).slice(0, count).sort((a, b) => a - b) };
 }
 const memory = {
-  key: 'memory', title: 'Flash Grid', seconds: 90,
+  key: 'memory', title: 'Flash Grid', tag: 'memory squares', seconds: 90,
   howto: 'Squares light up for a moment. Tap the same ones from memory. Three lives.',
   setup: () => ({}),
   init: () => ({ level: 1, lives: 3, pat: memPattern(1), show: 1 }),
@@ -298,7 +298,7 @@ function makeHive() {
 }
 const hiveScore = (w, all) => (w.length === 4 ? 20 : w.length * 10) + (maskOf(w) === all ? 150 : 0);
 const hive = {
-  key: 'hive', title: 'Letter Hive', seconds: 150,
+  key: 'hive', title: 'Letter Hive', tag: 'words from 7 letters', seconds: 150,
   howto: 'Make words of 4+ letters from the 7 letters. Every word needs the center letter. Letters can repeat. Use all 7 for a big bonus.',
   setup: makeHive,
   init: () => ({ found: [] }),
@@ -358,7 +358,7 @@ function makeGrid() {
 const GRID_PTS = [0, 0, 0, 10, 20, 40, 70, 110, 160];
 const gridScore = w => GRID_PTS[Math.min(w.length, 8)] + (w.length > 8 ? (w.length - 8) * 40 : 0);
 const lettergrid = {
-  key: 'lettergrid', title: 'Letter Grid', seconds: 120,
+  key: 'lettergrid', title: 'Letter Grid', tag: 'trace words in a grid', seconds: 120,
   howto: 'Drag through touching letters to spell words of 3+ letters. Diagonals count. Longer words score way more.',
   setup: makeGrid,
   init: () => ({ found: [] }),
@@ -384,7 +384,7 @@ const lettergrid = {
 
 // ---------- Globe Hunt: guess the secret country, hints show how far away you are
 const globe = {
-  key: 'globe', title: 'Globe Hunt', seconds: 150,
+  key: 'globe', title: 'Globe Hunt', tag: 'find the secret country', seconds: 150,
   howto: 'Find the secret country. Each guess shows how far it is from the target and heats up on the map. Neighbors show 0 km.',
   setup: () => ({ target: G.TARGETS[rint(G.TARGETS.length)] }),
   init: () => ({ guesses: [], found: false }),
@@ -427,21 +427,26 @@ const norm = s => {
   if (k.length > 3 && k.endsWith('s')) k = k.slice(0, -1); // plurals match singulars
   return k;
 };
+// Typo distance: insert, delete, change, or swap two neighbouring letters each cost 1
 function editDistance(a, b, max) {
   if (Math.abs(a.length - b.length) > max) return max + 1;
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
     let rowMin = i;
     for (let j = 1; j <= b.length; j++) {
       cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
       rowMin = Math.min(rowMin, cur[j]);
     }
     if (rowMin > max) return max + 1;
+    prev2 = prev;
     prev = cur;
   }
   return prev[b.length];
 }
+// How many typos a word of this length may have: about one in three letters
+const typoAllowance = len => (len <= 3 ? 0 : len <= 5 ? 1 : Math.round(len * 0.34));
 const CATEGORIES = D.CATEGORIES.map(cat => {
   const answers = [], lookup = new Map();
   for (const tier of Object.keys(TIERS)) {
@@ -458,19 +463,22 @@ function matchAnswer(cat, guess) {
   const k = norm(guess);
   if (k.length < 2) return null;
   if (cat.lookup.has(k)) return cat.lookup.get(k);
-  // Forgive small typos on longer answers
-  const max = k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0;
-  if (!max) return null;
-  let best = null, bestD = max + 1, tie = false;
+  // It's a thinking game, not a spelling test: autocorrect to the closest answer.
+  // Rank by typos, then by matching first letter; if still tied, don't guess.
+  let best = null, bestScore = Infinity, tie = false;
   for (const [key, a] of cat.lookup) {
+    const max = typoAllowance(Math.min(k.length, key.length));
+    if (!max) continue;
     const d = editDistance(k, key, max);
-    if (d < bestD) { best = a; bestD = d; tie = false; } else if (d === bestD && a !== best) tie = true;
+    if (d > max) continue;
+    const score = d * 2 + (k[0] === key[0] ? 0 : 1);
+    if (score < bestScore) { best = a; bestScore = score; tie = false; } else if (score === bestScore && a !== best) tie = true;
   }
   return best && !tie ? best : null;
 }
 const nextCategory = picker(CATEGORIES);
 const rarefind = {
-  key: 'rarefind', title: 'Rare Find', seconds: 90,
+  key: 'rarefind', title: 'Rare Find', tag: 'name rare answers in a category', seconds: 90,
   howto: 'Name as many as you can. Common answers score a little, rare ones a lot. One secret answer is the jackpot.',
   setup: () => ({ cat: nextCategory() }),
   init: () => ({ found: [] }),
