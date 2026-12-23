@@ -152,6 +152,7 @@ input:focus { border-color: var(--accent); }
 .globe { display: flex; flex-direction: column; gap: 10px; }
 .gmap { width: 100%; height: auto; background: #0e1638; border-radius: 12px; }
 .gmap path { fill: #2b3570; stroke: #0e1638; stroke-width: .6; transition: fill .3s; }
+.gmap circle.tiny { fill: #4a5596; stroke: #0e1638; stroke-width: 1; }
 .gsearch { position: relative; }
 .gsearch input { width: 100%; text-align: left; font-size: 20px; padding: 12px 14px; }
 .gsug { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }

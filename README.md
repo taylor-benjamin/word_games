@@ -35,7 +35,7 @@ Friends scan the QR code with their phone camera. **Phones must be on the same W
 | Flash Grid | Remember which squares lit up | 1:30 |
 | Letter Hive | Make words from 7 letters, center letter required (about 12,000 generated puzzles, no repeats per session) | 2:30 |
 | Letter Grid | Drag through touching letters to spell words | 2:00 |
-| Globe Hunt | Find the secret country using distance hints | 2:30 |
+| Globe Hunt | Find the secret country using distance hints (194 possible answers, every UN member included) | 2:30 |
 | Rare Find | Name things in a category; rarer answers score more, one secret answer is a jackpot | 1:30 |
 
 A round ends early once everyone is done.
@@ -72,4 +72,4 @@ Hover the bottom right corner for Skip, End game and Fullscreen buttons. Hover a
 ## Credits
 
 - Word lists: [SCOWL](http://wordlist.aspell.net/) via `wordlist-english` (MIT)
-- Map: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas` (ISC), drawn with `d3-geo`
+- Map: [Natural Earth](https://www.naturalearthdata.com/) 1:50m and 1:110m via `world-atlas` (ISC), drawn with `d3-geo`

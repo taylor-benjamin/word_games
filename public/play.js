@@ -389,7 +389,7 @@
   function loadMap() {
     if (MAP || mapLoading) return;
     mapLoading = true;
-    fetch('/map.json').then(r => r.json()).then(j => {
+    fetch('/map.json?v=2').then(r => r.json()).then(j => {
       MAP = j;
       MAP.search = j.countries.map(c => ({ id: c.id, name: c.name, keys: [c.name.toLowerCase(), ...c.aliases] }));
       renderGame();
@@ -405,7 +405,8 @@
     if (!MAP) { el.innerHTML = '<p class="muted" style="text-align:center">Loading map…</p>'; return; }
     if (!el.querySelector('.globe')) {
       el.innerHTML = `<div class="globe">
-        <svg viewBox="0 0 ${MAP.w} ${MAP.h}" class="gmap">${MAP.countries.map(c => `<path d="${c.d}" data-id="${c.id}"/>`).join('')}</svg>
+        <svg viewBox="0 0 ${MAP.w} ${MAP.h}" class="gmap">${MAP.countries.filter(c => c.d).map(c => `<path d="${c.d}" data-id="${c.id}"/>`).join('')}${
+          MAP.countries.filter(c => c.dot).map(c => `<circle class="tiny" cx="${c.dot[0]}" cy="${c.dot[1]}" r="3.2" data-id="${c.id}"/>`).join('')}</svg>
         <div class="gsearch"><input id="gq" placeholder="Type a country" autocomplete="off" autocorrect="off" spellcheck="false"><div class="gsug" id="gsug"></div></div>
         <div class="glist" id="glist"></div></div>`;
       const input = el.querySelector('#gq'), sug = el.querySelector('#gsug');
@@ -425,9 +426,10 @@
       sug.onclick = e => { const b = e.target.closest('[data-id]'); if (b) { pick(+b.dataset.id); input.focus(); } };
     }
     const gm = new Map(v.guesses.map(g => [g.id, g]));
-    el.querySelectorAll('.gmap path').forEach(p => {
-      const id = +p.dataset.id, g = gm.get(id);
-      p.style.fill = v.target && v.target.id === id ? '#3ddc97' : g ? heat(g.km) : '';
+    el.querySelectorAll('.gmap [data-id]').forEach(p => {
+      const id = +p.dataset.id, g = gm.get(id), hit = v.target && v.target.id === id;
+      p.style.fill = hit ? '#3ddc97' : g ? heat(g.km) : '';
+      if (p.tagName === 'circle') p.setAttribute('r', hit || g ? 6 : 3.2); // tiny countries grow once guessed
     });
     el.querySelector('.gsearch').style.display = m.me.done ? 'none' : '';
     el.querySelector('#glist').innerHTML =
