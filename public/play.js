@@ -46,7 +46,7 @@
   function renderJoin(msg) {
     S = null;
     $app.innerHTML = `<div class="screen center join">
-      <h1 class="logo">Brain<br>Brawl</h1>
+      <h1 class="logo">Brain<br>Fart</h1>
       <form id="jf"><input id="nm" maxlength="12" placeholder="Your name" autocomplete="off" value="${esc(store.name)}"><button class="btn big">Join</button></form>
       <p class="err">${esc(msg || '')}</p></div>`;
     const nm = document.getElementById('nm');

@@ -304,7 +304,7 @@ server.on('error', e => {
 
 if (require.main === module) {
   server.listen(PORT, () => {
-    console.log('\n  Brain Brawl is running');
+    console.log('\n  Brain Fart is running');
     console.log(`  TV screen:   http://localhost:${PORT}`);
     console.log(`  Phones join: ${JOIN_URL}\n`);
     if (process.platform === 'win32' && !process.env.NO_OPEN) {

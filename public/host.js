@@ -27,7 +27,7 @@
     lobby: () => `
       <div class="lobby">
         <div class="lobby-left">
-          <h1 class="logo">Brain Brawl</h1>
+          <h1 class="logo">Brain Fart</h1>
           <p class="tag">Scan to join. Same Wi-Fi as this computer.</p>
           <div class="qr"><img src="/qr.svg?${Date.now()}" alt="Join QR code"></div>
           <div class="url">${esc(S.joinUrl)}</div>
