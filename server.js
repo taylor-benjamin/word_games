@@ -14,7 +14,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const INTRO_MS = 7000;
 const RESULTS_MS = 9000;
 const MAX_PLAYERS = 12;
-const THEMES = ['night', 'sea', 'desert', 'tundra', 'arctic', 'jungle', 'city', 'space'];
+const THEMES = ['night', 'sea', 'desert', 'tundra', 'arctic', 'jungle', 'city', 'space', 'halloween'];
 const COLORS = ['#ff5d8f', '#ffcc33', '#3ddc97', '#4cc9f0', '#b388ff', '#ff9f1c',
   '#f9f871', '#00f5d4', '#ff8fab', '#9bf6ff', '#a3e635', '#ffc6ff'];
 

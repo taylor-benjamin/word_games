@@ -10,6 +10,7 @@
     { key: 'jungle', label: 'Jungle', icon: '🌴' },
     { key: 'city', label: 'City', icon: '🌆' },
     { key: 'space', label: 'Outer Space', icon: '🚀' },
+    { key: 'halloween', label: 'Halloween', icon: '🎃' },
   ];
   const isPhone = document.body.classList.contains('phone');
   const r = (a, b) => a + Math.random() * (b - a);
@@ -61,6 +62,12 @@
       many(3, () => part('shoot', '', { size: r(80, 140), x: r(20, 100), y: r(0, 40), dur: r(6, 11), delay: -r(0, 11) })) +
       many(3, () => part('swim', pick(['🚀', '🛸', '🧑‍🚀', '🛰️', '☄️']), { size: r(24, 40), y: r(10, 85), dur: r(30, 55), delay: -r(0, 55) })) +
       '<div class="nebula"></div><div class="planet"><i></i></div>',
+    halloween: () =>
+      many(30, () => part('twinkle', '', { size: r(1, 2.5), dur: r(2, 5), y: r(0, 50) })) +
+      many(5, () => part('swim', '🦇', { size: r(20, 34), y: r(5, 45), dur: r(14, 26), delay: -r(0, 26) })) +
+      many(4, () => part('bob', '👻', { size: r(26, 40), y: r(30, 80), dur: r(5, 9), extra: 'opacity:.35' })) +
+      '<div class="moon"></div><div class="fog"></div>' +
+      '<div class="pumpkins">' + ['0.5%', '36%', '55%', '70%'].map((x, i) => `<span style="left:${x};font-size:${i % 2 ? 26 : 34}px">🎃</span>`).join('') + '</div>',
   };
 
   let current = null;
